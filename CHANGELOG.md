@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.48.5](https://github.com/this-is-tobi/github-workflows/compare/v0.48.4...v0.48.5) (2026-12-02)
+
+
+### Dependencies
+
+* **deps:** update actions/setup-node to v7.2.0 ([5d6e0f5](https://github.com/this-is-tobi/github-workflows/commit/5d6e0f535b3deebf3acb9f17c3e7fa8d02adb867))
+* **deps:** update aquasecurity/trivy to v0.77.0 ([06e449e](https://github.com/this-is-tobi/github-workflows/commit/06e449ed5abd7fb52b7ca49483e1fa2af937dcb1))
+
 ## [0.48.4](https://github.com/this-is-tobi/github-workflows/compare/v0.48.3...v0.48.4) (2026-11-24)
 
 
