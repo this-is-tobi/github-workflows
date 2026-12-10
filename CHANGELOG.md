@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.48.6](https://github.com/this-is-tobi/github-workflows/compare/v0.48.5...v0.48.6) (2026-12-10)
+
+
+### Dependencies
+
+* **deps:** update github/codeql-action to v4.39.6 ([8953a99](https://github.com/this-is-tobi/github-workflows/commit/8953a99586029a6597cd903436bc906e739f69ce))
+* **deps:** update googleapis/release-please-action to v5.0.1 ([27877f2](https://github.com/this-is-tobi/github-workflows/commit/27877f27f062545a9b51e9a91c27945a158031d3))
+* **deps:** update googleapis/release-please-action to v5.0.2 ([40a2f17](https://github.com/this-is-tobi/github-workflows/commit/40a2f17a4f28a125e355337a08721e830b06d2d2))
+
 ## [0.48.5](https://github.com/this-is-tobi/github-workflows/compare/v0.48.4...v0.48.5) (2026-12-02)
 
 
