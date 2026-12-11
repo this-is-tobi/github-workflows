@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.48.7](https://github.com/this-is-tobi/github-workflows/compare/v0.48.6...v0.48.7) (2026-12-11)
+
+
+### Dependencies
+
+* **deps:** update golang.org/x/vuln/cmd/govulncheck to v1.11.0 ([7f9f389](https://github.com/this-is-tobi/github-workflows/commit/7f9f389ae2411498e4de43074f9dd413c0ba22da))
+* **deps:** update marocchino/sticky-pull-request-comment to v4 ([ec04cec](https://github.com/this-is-tobi/github-workflows/commit/ec04cec6ca5c856cc6b219bdba4651e2c61830a2))
+
 ## [0.48.6](https://github.com/this-is-tobi/github-workflows/compare/v0.48.5...v0.48.6) (2026-12-10)
 
 
