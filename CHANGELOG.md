@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.48.8](https://github.com/this-is-tobi/github-workflows/compare/v0.48.7...v0.48.8) (2026-12-15)
+
+
+### Dependencies
+
+* **deps:** update github/codeql-action to v4.39.7 ([e23aac6](https://github.com/this-is-tobi/github-workflows/commit/e23aac6384a645644e2a8d522216f2a7b4dec5fa))
+* **deps:** update googleapis/release-please-action to v5.0.3 ([655283d](https://github.com/this-is-tobi/github-workflows/commit/655283dcbf3debc86317db8852b12818174b9d91))
+* **deps:** update peter-evans/create-pull-request to v8.1.4 ([1fc5d74](https://github.com/this-is-tobi/github-workflows/commit/1fc5d74f27a717bef1904cf9a1dcef5b8a85bf8b))
+
 ## [0.48.7](https://github.com/this-is-tobi/github-workflows/compare/v0.48.6...v0.48.7) (2026-12-11)
 
 
