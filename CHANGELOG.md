@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.48.9](https://github.com/this-is-tobi/github-workflows/compare/v0.48.8...v0.48.9) (2026-12-19)
+
+
+### Dependencies
+
+* **deps:** update actions/create-github-app-token to v3.5.0 ([cacf26c](https://github.com/this-is-tobi/github-workflows/commit/cacf26c95c44e7b200d561235e8999d7fca613e0))
+* **deps:** update golangci/golangci-lint-action to v10 ([45b06af](https://github.com/this-is-tobi/github-workflows/commit/45b06af1d5511d1394a74ea68135ad1b24939f5a))
+* **deps:** update googleapis/release-please-action to v5.0.4 ([4dde298](https://github.com/this-is-tobi/github-workflows/commit/4dde29871ee6e8f0429e92d9800f66c46de9904f))
+* **deps:** update marocchino/sticky-pull-request-comment to v4.0.2 ([535c71c](https://github.com/this-is-tobi/github-workflows/commit/535c71cd5b345c742176618a0a6d48c5f7e19663))
+* **deps:** update oras-project/setup-oras to v2.0.5 ([8c13580](https://github.com/this-is-tobi/github-workflows/commit/8c13580deef5084626276477d3d49be8e3b7c60d))
+* **deps:** update sonarsource/sonarqube-scan-action to v9 ([bb0b3a1](https://github.com/this-is-tobi/github-workflows/commit/bb0b3a108616e84cb5c8c4a0d674020ed0ed5570))
+
 ## [0.48.8](https://github.com/this-is-tobi/github-workflows/compare/v0.48.7...v0.48.8) (2026-12-15)
 
 
