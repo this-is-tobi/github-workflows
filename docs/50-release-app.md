@@ -51,7 +51,7 @@ Create releases using [`release-please`](https://github.com/googleapis/release-p
 | tag-name        | The full tag that was created (e.g., `v1.2.3`) - for a downstream job that needs to name the release explicitly rather than reconstruct the tag prefix, such as [`attest-go.yml`](./33-attest-go.md)'s `TAG` input |
 | releases-created | Whether any release was created - set in manifest (monorepo) mode too, where `release-created` above stays unset for a repository without a root package |
 | paths-released  | JSON array of the package paths that had a release created (`[]` when nothing was released) - feed it to a matrix with `fromJSON` |
-| release-outputs | Every release-please output as one JSON object, for the per-path values (`<path>--tag_name`, `<path>--version`, ...): `fromJSON(needs.release.outputs.release-outputs)[format('{0}--tag_name', matrix.path)]` |
+| release-outputs | The release-please outputs as one JSON object, for the per-path values (`<path>--tag_name`, `<path>--version`, ...): `fromJSON(needs.release.outputs.release-outputs)[format('{0}--tag_name', matrix.path)]`. The release notes and the pull request bodies are left out: GitHub drops a whole job output when any text in it is shaped like a secret, such as an example address with a password in it |
 
 **Monorepo callers.** With a manifest config holding one package per directory and no root package, the six single-package outputs are unset - release-please names every output after the path it belongs to. Use `releases-created` as the gate, `paths-released` as the matrix, and `release-outputs` for each leg's tag and version:
 
