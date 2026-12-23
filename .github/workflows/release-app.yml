@@ -160,11 +160,12 @@ on:
         value: ${{ jobs.release.outputs.paths-released }}
       release-outputs:
         description: >-
-          Every output of the release-please step as one JSON object, so a
+          The outputs of the release-please step as one JSON object, so a
           monorepo caller can read the per-path values release-please names
           after the path ('<path>--tag_name', '<path>--version', ...) - values
           this workflow cannot declare one by one because it does not know
-          the paths. Read one with
+          the paths. The release notes ('body') and the pull requests ('pr',
+          'prs') are left out: read those from the API. Read a value with
           fromJSON(needs.<job>.outputs.release-outputs)[format('{0}--tag_name', matrix.path)].
         value: ${{ jobs.release.outputs.release-outputs }}
 
@@ -197,11 +198,14 @@ jobs:
       # them and everything from these.
       releases-created: ${{ steps.release.outputs.releases_created }}
       paths-released: ${{ steps.release.outputs.paths_released }}
-      # Every output of the step as one JSON object. A reusable workflow cannot
+      # The outputs of the step as one JSON object. A reusable workflow cannot
       # enumerate `<path>--tag_name` for paths it does not know, so it hands
       # the whole map over and the caller indexes it with the path it does
       # know: fromJSON(...)[format('{0}--tag_name', matrix.plugin)].
-      release-outputs: ${{ toJSON(steps.release.outputs) }}
+      #
+      # The unfiltered map is the fallback for a map too large for the step
+      # that filters it, which reads it from an environment variable.
+      release-outputs: ${{ steps.values.outputs.release-outputs || toJSON(steps.release.outputs) }}
     env:
       # `secrets` is not available in a step-level `if`, but it is here - so the
       # presence check is hoisted to the job and the step tests `env`.
@@ -546,6 +550,26 @@ jobs:
         target-branch: ${{ github.ref_name }}
         config-file: ${{ (github.ref_name == inputs.RELEASE_BRANCH && inputs.RELEASE_CONFIG_FILE) || (inputs.ENABLE_PRERELEASE && github.ref_name == inputs.PRERELEASE_BRANCH && inputs.PRERELEASE_CONFIG_FILE) || inputs.RELEASE_CONFIG_FILE }}
         manifest-file: ${{ (github.ref_name == inputs.RELEASE_BRANCH && inputs.RELEASE_MANIFEST_FILE) || (inputs.ENABLE_PRERELEASE && github.ref_name == inputs.PRERELEASE_BRANCH && inputs.PRERELEASE_MANIFEST_FILE) || inputs.RELEASE_MANIFEST_FILE }}
+
+    # GitHub drops a job output whole when any text in it is shaped like a
+    # secret, and says so in a warning on a job that stays green. The release
+    # notes and the pull request bodies are written by people, about code, so
+    # an example address with a password in it is enough - and every
+    # `<path>--tag_name` a caller builds from goes missing with them, after the
+    # releases exist. Nothing a caller indexes by path is prose, so the prose is
+    # what stays out.
+    - name: Keep the prose out of the release outputs
+      id: values
+      if: ${{ steps.release.outcome == 'success' }}
+      continue-on-error: true
+      env:
+        OUTPUTS: ${{ toJSON(steps.release.outputs) }}
+      run: |
+        set -euo pipefail
+
+        values=$(jq -cn 'env.OUTPUTS | fromjson
+          | with_entries(select(.key | test("^(pr|prs|body)$|--body$") | not))')
+        echo "release-outputs=$values" >>"$GITHUB_OUTPUT"
 
     # The invariant this whole workflow exists to uphold: when a release pull
     # request merges, the version it wrote becomes a tag and a release. Nothing
