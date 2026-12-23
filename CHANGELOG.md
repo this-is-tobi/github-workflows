@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.48.10](https://github.com/this-is-tobi/github-workflows/compare/v0.48.9...v0.48.10) (2026-12-23)
+
+
+### Bug Fixes
+
+* **release-app:** keep the release notes out of the release-outputs map ([0008153](https://github.com/this-is-tobi/github-workflows/commit/00081531665f9fa06ed7935d1e0a059c4c6ef467))
+
 ## [0.48.9](https://github.com/this-is-tobi/github-workflows/compare/v0.48.8...v0.48.9) (2026-12-19)
 
 
