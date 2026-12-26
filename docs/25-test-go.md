@@ -41,6 +41,7 @@ The defaults are the flags that make a green run mean something: `-count=1` (so 
 - **`RUNNERS` keeps `RUNS_ON`'s meaning.** `RUNS_ON` is the label set for one runner, as everywhere else in this repository; `RUNNERS` is a list of such label sets. Leaving `RUNNERS` empty wraps `RUNS_ON` into a one-entry matrix, so both paths run through the same job rather than through two that drift.
 - **`fail-fast` is off.** One operating system failing is a result about that operating system, and cancelling the others throws away the comparison that makes it readable.
 - **The coverage profile is uploaded once**, from the first matrix entry: identical artifact names across a matrix collide, and the profiles are the same measurement taken on different machines.
+- **Pull requests share a Go cache only if the default branch saved it.** A run restores the caches of its own pull request and of the default branch, nothing else. `setup-go` keys them by runner image, Go version and `go.sum`, and saves only when nothing holds the key yet, so the first job to finish decides what every later one finds. [Filling the cache pull requests start from](#filling-the-cache-pull-requests-start-from) puts the right content there.
 - **`TEST_PRECOMMAND` runs in the test step's own shell**, so it can export a variable or change directory for the tests that follow. A pre-command calling `exit` directly therefore ends the step there, with its own status and without the workflow's own message — it still fails, just more quietly.
 
 ## Usage
@@ -112,6 +113,44 @@ jobs:
       TEST_COMMAND: "make hard"
       RUNNERS: '[["ubuntu-24.04"], ["macos-15"]]'
 ```
+
+### Filling the cache pull requests start from
+
+Where CI runs on pull requests alone, nothing is ever saved on the default branch: every pull request compiles all of its dependencies again, then saves a cache that no other one can read. This workflow compiles on the default branch what the pull requests' Go jobs compile, and runs none of it.
+
+```yaml
+name: Cache
+
+on:
+  push:
+    branches:
+    - main
+  workflow_dispatch:
+
+concurrency:
+  group: cache-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    uses: this-is-tobi/github-workflows/.github/workflows/test-go.yml@v0
+    permissions:
+      contents: read
+    with:
+      TEST_COMMAND: go vet ./... && go test -exec=true ./... && go test -race -exec=true ./...
+      RUNNERS: '[["ubuntu-24.04"], ["macos-15"]]'
+```
+
+`-exec=true` builds each test binary and hands it to `true`, which runs nothing. Go never records that as a test result, so no later run can take it for a pass.
+
+- **Compile with the flags the jobs use.** Go keeps a separate build for each set of them: `-race`, `-trimpath`, another `GOOS`. A job whose flags are missing here still compiles everything, after a restore that reports a hit.
+- **Name every runner image the jobs run on.** The image is part of the key, so a cache saved on `ubuntu-24.04` is never found on `ubuntu-latest` once that label means a newer release. The same goes for `GO_VERSION` and `WORKING_DIRECTORY`.
+- **Leave the key to this workflow.** Any other job that runs on the default branch with `CACHE` on, a scheduled [`scan-govulncheck.yml`](./43-scan-govulncheck.md) for instance, can save first, and its content then stays until `go.sum`, Go or the image changes. Pass it `CACHE: false`.
+- **A key that already holds the wrong content is not replaced.** Delete it once with `gh cache delete <key>`, then run this workflow again.
+- **Keep it away from what you publish.** Every job of the default branch can restore this cache. [`release-go.yml`](./58-release-go.md) never does.
 
 ### A module in a subdirectory
 
