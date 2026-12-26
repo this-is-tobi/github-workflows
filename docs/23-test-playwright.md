@@ -51,6 +51,8 @@ Run end-to-end Playwright tests across a dynamic matrix of browsers. Handles Jav
 - **Auto-detection** (à la [`@antfu/ni`](https://github.com/antfu-collective/ni)) — when `PACKAGE_MANAGER`/`RUNTIME` are empty, the workflow walks upward from `WORKING_DIRECTORY` to the checkout root, checking at each level for the corepack `packageManager` field in `package.json` first, then lock files (`bun.lockb`/`bun.lock` → bun, `pnpm-lock.yaml` → pnpm, `yarn.lock` → yarn, `package-lock.json` → npm), falling back to npm if nothing is found up to the root — so a job scoped to a monorepo sub-package still detects the workspace root's lock file. The runtime resolves to Bun when the detected package manager is bun, else Node.js. Detection runs once in the `infos` job and is shared with every browser in the matrix.
 - **`pnpm`/`yarn` support** — if the detected package manager is `pnpm` or `yarn`, Corepack is installed and enabled automatically before dependency installation, so the version pinned in `package.json`'s `packageManager` field (if any) is used. Yarn Berry (`.yarnrc.yml`) installs with `--immutable`, classic with `--frozen-lockfile`.
 
+- **Dependencies are cached for `npm`, `yarn` and `pnpm`**, keyed by package manager, OS, architecture and the lock files. Bun has no cache: it installs from the registry faster than a cache is restored.
+
 - **PRE_COMMAND** runs after dependency installation and before tests. Use it for build steps, environment setup scripts, or `npx playwright install --with-deps` for bundled browsers.
 
 - **FAIL_ON_ERROR** set to `false` allows tests to report results without blocking the pipeline. The step outcome is still visible in the Actions UI.
