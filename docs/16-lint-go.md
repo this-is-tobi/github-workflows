@@ -35,6 +35,7 @@ Formatting, `go vet` and optionally golangci-lint over a Go module. Detects the 
 - **The vet passes share one job** rather than a matrix. Vet is seconds, and a matrix would pay for a checkout and a toolchain per pass to parallelise something shorter than its own setup. A finding in any pass fails the step; a later clean pass cannot clear an earlier one.
 - **The Go version comes from `go.mod`** unless `GO_VERSION` says otherwise.
 - **The golangci-lint action's own cache is disabled**, because `setup-go` has already restored one and the two disagree about what is current often enough to be worth having only one.
+- **That cache is the one the other Go workflows use**, and pull requests share it only if the default branch saved it: see [Filling the cache pull requests start from](./25-test-go.md#filling-the-cache-pull-requests-start-from).
 
 ## Usage
 
