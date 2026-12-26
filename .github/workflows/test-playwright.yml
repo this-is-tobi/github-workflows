@@ -236,7 +236,10 @@ jobs:
       if: ${{ matrix.browser == 'edge' }}
       uses: browser-actions/setup-edge@f5108a42e9d96f94d10314c4600585d2cb281fb8  # v1.1.3
 
+    # Not for Bun: it installs from the registry in about a second, and restoring
+    # then saving its cache took this job four, once per browser and shard.
     - name: Get cache directory
+      if: ${{ needs.infos.outputs.package-manager != 'bun' }}
       id: cache-dir
       working-directory: ${{ inputs.WORKING_DIRECTORY }}
       run: |
@@ -244,16 +247,16 @@ jobs:
           npm)  echo "CACHE_DIR=$(npm config get cache)" >> "$GITHUB_OUTPUT" ;;
           yarn) echo "CACHE_DIR=$(yarn cache dir)" >> "$GITHUB_OUTPUT" ;;
           pnpm) echo "CACHE_DIR=$(pnpm store path)" >> "$GITHUB_OUTPUT" ;;
-          bun)  echo "CACHE_DIR=$(bun pm cache)" >> "$GITHUB_OUTPUT" ;;
         esac
       env:
         PKG_MANAGER: ${{ needs.infos.outputs.package-manager }}
 
     - name: Cache dependencies
+      if: ${{ needs.infos.outputs.package-manager != 'bun' }}
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
         path: ${{ steps.cache-dir.outputs.CACHE_DIR }}
-        key: ${{ needs.infos.outputs.package-manager }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml', '**/bun.lock') }}
+        key: ${{ needs.infos.outputs.package-manager }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml') }}
         restore-keys: |
           ${{ needs.infos.outputs.package-manager }}-${{ runner.os }}-${{ runner.arch }}-
 
