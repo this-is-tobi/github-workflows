@@ -9,7 +9,7 @@ Scan a Go module for known vulnerabilities using [govulncheck](https://go.dev/bl
 | GO_VERSION            | string  | Go version to use. Empty reads it from `go.mod`                                                                       | No       | ""               |
 | WORKING_DIRECTORY     | string  | Working directory holding the module to scan                                                                          | No       | "."              |
 | PACKAGES              | string  | Package pattern to scan                                                                                               | No       | "./..."          |
-| GOVULNCHECK_VERSION   | string  | govulncheck version to install                                                                                        | No       | v1.7.0           |
+| GOVULNCHECK_VERSION   | string  | govulncheck version to install                                                                                        | No       | pinned release   |
 | FORMAT                | string  | Format of the report (text, json, sarif)                                                                              | No       | text             |
 | FAIL_ON_VULNS         | boolean | Whether to fail the workflow when a known vulnerability is found                                                      | No       | true             |
 | PR_NUMBER             | string  | PR number for comment posting                                                                                         | No       | -                |

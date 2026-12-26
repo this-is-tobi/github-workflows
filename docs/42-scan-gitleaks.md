@@ -6,7 +6,7 @@ Scan the full git history for leaked secrets using [gitleaks](https://github.com
 
 | Input               | Type    | Description                                                                                                                         | Required | Default          |
 | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------- |
-| GITLEAKS_VERSION    | string  | Gitleaks version used to perform the scan                                                                                           | No       | 8.30.1           |
+| GITLEAKS_VERSION    | string  | Gitleaks version used to perform the scan                                                                                           | No       | pinned release   |
 | FORMAT              | string  | Format of the report (sarif, json, csv, junit)                                                                                      | No       | sarif            |
 | LOG_OPTS            | string  | Revision range handed to `git log` for the scan. Defaults to the checked-out ref only; widen it (e.g. `--all`) to scan every branch | No       | HEAD             |
 | FAIL_ON_LEAKS       | boolean | Whether to fail the workflow when leaks are detected                                                                                | No       | true             |
