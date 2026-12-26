@@ -6,7 +6,7 @@ Audit GitHub Actions workflows and actions for security issues using [zizmor](ht
 
 | Input            | Type    | Description                                                                                                                                                        | Required | Default          |
 | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ---------------- |
-| ZIZMOR_VERSION   | string  | Zizmor version used to perform the audit                                                                                                                           | No       | 1.31.1           |
+| ZIZMOR_VERSION   | string  | Zizmor version used to perform the audit                                                                                                                           | No       | pinned release   |
 | CONFIG_FILE      | string  | Path to a zizmor configuration file. Defaults to the one zizmor finds itself (`.github/zizmor.yml` or `zizmor.yml`), if any                                        | No       | ""               |
 | SCAN_PATH        | string  | Path to audit: a repository root, a `.github/workflows` directory or a single workflow or action file                                                             | No       | .                |
 | PERSONA          | string  | How much noise to accept: `regular` (minimal false positives), `pedantic` (adds code smells) or `auditor` (adds findings that may be false positives)             | No       | regular          |
