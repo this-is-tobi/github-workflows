@@ -239,6 +239,8 @@ jobs:
         node-version: ${{ steps.detect.outputs.runtime == 'node' && steps.detect.outputs.runtime-version || '24' }}
         registry-url: ${{ inputs.REGISTRY_URL }}
         scope: ${{ inputs.SCOPE }}
+        # On by itself for npm. See 'Install dependencies' for why it is off.
+        package-manager-cache: false
 
     - name: Setup Bun
       # Also set up Bun when it is only the package manager (RUNTIME=node),
@@ -247,6 +249,8 @@ jobs:
       uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
       with:
         bun-version: ${{ steps.detect.outputs.runtime == 'bun' && steps.detect.outputs.runtime-version || 'latest' }}
+        # What it would restore is the bun program itself.
+        no-cache: true
 
     - name: Setup Corepack
       if: ${{ steps.detect.outputs.package-manager == 'pnpm' || steps.detect.outputs.package-manager == 'yarn' }}
@@ -285,35 +289,9 @@ jobs:
         SCOPE: ${{ inputs.SCOPE }}
         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-    - name: Get cache directory
-      id: cache-dir
-      working-directory: ${{ inputs.WORKING_DIRECTORY }}
-      env:
-        PKG_MANAGER: ${{ steps.detect.outputs.package-manager }}
-      run: |
-        case "$PKG_MANAGER" in
-          npm)  echo "CACHE_DIR=$(npm config get cache)" >> "$GITHUB_OUTPUT" ;;
-          yarn)
-            # `yarn cache dir` is Yarn 1 only; Berry (.yarnrc.yml) errors on
-            # it inside the $( ), which would leave CACHE_DIR empty and fail
-            # the cache step. Same Berry/classic branch as the install step.
-            if [ -f .yarnrc.yml ]; then
-              echo "CACHE_DIR=$(yarn config get cacheFolder)" >> "$GITHUB_OUTPUT"
-            else
-              echo "CACHE_DIR=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
-            fi ;;
-          pnpm) echo "CACHE_DIR=$(pnpm store path)" >> "$GITHUB_OUTPUT" ;;
-          bun)  echo "CACHE_DIR=$(bun pm cache)" >> "$GITHUB_OUTPUT" ;;
-        esac
-
-    - name: Cache dependencies
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-      with:
-        path: ${{ steps.cache-dir.outputs.CACHE_DIR }}
-        key: ${{ steps.detect.outputs.package-manager }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml', '**/bun.lock', '**/bun.lockb') }}
-        restore-keys: |
-          ${{ steps.detect.outputs.package-manager }}-${{ runner.os }}-${{ runner.arch }}-
-
+    # No Actions cache, as in release-go.yml: this job publishes, and an entry
+    # restored here was written by an earlier run, possibly another workflow's,
+    # so it would go straight into the package.
     - name: Install dependencies
       working-directory: ${{ inputs.WORKING_DIRECTORY }}
       env:
