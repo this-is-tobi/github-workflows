@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.48.11](https://github.com/this-is-tobi/github-workflows/compare/v0.48.10...v0.48.11) (2026-12-26)
+
+
+### Bug Fixes
+
+* **release-npm:** restore no cache in the job that publishes ([d1a8ac8](https://github.com/this-is-tobi/github-workflows/commit/d1a8ac84bc9fb005eca7ebe175dc2612679c9ec2))
+
+
+### Performance Improvements
+
+* **test-playwright:** skip the dependency cache for bun ([020521b](https://github.com/this-is-tobi/github-workflows/commit/020521b7c27216e53dafc5334e33d86ac6af0408))
+
 ## [0.48.10](https://github.com/this-is-tobi/github-workflows/compare/v0.48.9...v0.48.10) (2026-12-23)
 
 
