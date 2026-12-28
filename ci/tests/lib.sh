@@ -250,6 +250,13 @@ case "$args" in
     ;;
   "pr merge"*|"workflow "*)
     ;;
+  # The open issues report-failure.yml looks through; what it does to one is read
+  # off the call log.
+  "issue list"*)
+    printf '%s' "${STUB_GH_ISSUES_JSON:-[]}" | apply_filter
+    ;;
+  "issue create"*|"issue edit"*|"issue close"*|"issue comment"*)
+    ;;
   # attest-go.yml's asset download/upload. STUB_GH_RELEASE_DOWNLOAD_FAIL
   # simulates gh's own real behavior for a missing release or a pattern
   # matching nothing (nonzero exit, nothing written).

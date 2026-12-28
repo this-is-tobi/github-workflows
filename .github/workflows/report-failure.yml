@@ -1,0 +1,132 @@
+name: Report a failing schedule
+
+on:
+  workflow_call:
+    inputs:
+      NEEDS:
+        description: The calling job's own needs context, serialised with toJson — see the Report Failure documentation for the call
+        type: string
+        required: true
+      RUNS_ON:
+        description: Runner labels as JSON array (e.g., '["ubuntu-26.04"]' or '["self-hosted", "linux"]')
+        required: false
+        type: string
+        default: '["ubuntu-26.04"]'
+
+# Every `run:` below is bash. Without this GitHub reads the shell off the runner
+# — PowerShell on Windows — so a caller pointing RUNS_ON at one gets a parse
+# error where a run should be. `bash` is the portable value: GitHub resolves it
+# to Git Bash on Windows and to /usr/bin/bash elsewhere.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # One open issue while a scheduled workflow fails, and none while it passes.
+  #
+  # A scheduled run is on no pull request and in nobody's way, so one that fails
+  # is seen by whoever opens the Actions tab to look for it. The weekly scan of
+  # one repository failed four times in a row like that, each time for a good
+  # reason.
+  #
+  # An issue rather than a message, because it needs no address, no secret and no
+  # service, and because it has a state: it says what fails now, and it is closed
+  # by the run that passes.
+  report-failure:
+    name: Report to an issue
+    runs-on: ${{ fromJSON(inputs.RUNS_ON) }}
+    # The schedule only ever runs the default branch. A run started by hand is
+    # counted there too, so that the one started to check a fix closes the issue,
+    # and nowhere else: a branch that breaks a workflow is its author's to see. The
+    # caller can then be started by a pull request as well without a condition.
+    if: >-
+      ${{ github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
+    permissions:
+      issues: write
+    # Two runs that end together would each find no issue and open one.
+    concurrency:
+      group: report-failure-${{ github.workflow_ref }}
+      cancel-in-progress: false
+    steps:
+    - name: Open, update or close the issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        NEEDS: ${{ inputs.NEEDS }}
+        WORKFLOW: ${{ github.workflow }}
+        WORKFLOW_REF: ${{ github.workflow_ref }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+
+        # A caller that forgets `needs:` passes `{}`, and a report that never has
+        # anything to say looks exactly like a workflow that never fails.
+        if ! echo "${NEEDS:-}" | jq -e 'type == "object" and length > 0' >/dev/null 2>&1; then
+          echo "***"
+          echo "Error: there are no jobs to report on."
+          echo "The calling job has to list every job of the workflow in its own 'needs:', and"
+          echo "pass that context to NEEDS through toJson — the Report Failure documentation"
+          echo "carries the snippet."
+          exit 1
+        fi
+
+        # Whatever is neither a pass nor a skip. A cancelled job is among them: it is
+        # what a job that ran into its timeout-minutes is, and on a schedule nobody is
+        # there to press the button.
+        FAILING=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result | IN("success", "skipped") | not) | .key')
+        PASSED=$(echo "$NEEDS" | jq -r '[.[] | select(.result == "success")] | length')
+
+        # The issue is known by the workflow's file, in a comment nobody sees, and not
+        # by its title, which somebody may well improve. Only among those this token's
+        # own app wrote: anybody can open an issue on a public repository, and one that
+        # carried the marker would be updated in the place of the real one.
+        FILE=${WORKFLOW_REF%@*}
+        FILE=${FILE#"$REPO"/}
+        MARKER="<!-- report-failure: $FILE -->"
+        OPEN=$(gh issue list -R "$REPO" --state open --app github-actions --limit 200 --json number,body |
+          jq -c --arg marker "$MARKER" '[.[] | select(.body | startswith($marker))] | first // empty')
+        NUMBER=$(echo "$OPEN" | jq -r '.number // empty')
+
+        if [ -z "$FAILING" ]; then
+          if [ -z "$NUMBER" ]; then
+            echo "Nothing fails, and no issue is open."
+          elif [ "$PASSED" -eq 0 ]; then
+            # Every job skipped: nothing failed, and nothing was looked at either.
+            echo "No job ran, so issue #$NUMBER stays open."
+          else
+            gh issue close "$NUMBER" -R "$REPO" --comment "Every job passes again: $RUN_URL"
+            echo "Closed issue #$NUMBER."
+          fi
+          exit 0
+        fi
+
+        LIST=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result | IN("success", "skipped") | not) | "- `\(.key)` (\(.value.result))"')
+        BODY="$MARKER
+        The **$WORKFLOW** workflow fails on its schedule.
+
+        $LIST
+
+        Last run: $RUN_URL
+
+        Each run brings this list up to date, and the first one where every job passes closes the issue."
+
+        if [ -z "$NUMBER" ]; then
+          gh issue create -R "$REPO" --title "$WORKFLOW fails on its schedule" --body "$BODY"
+          exit 0
+        fi
+
+        # An edit notifies nobody and a comment does, so a comment is kept for news: a
+        # nightly job that stays red for a week is one message, and a second job that
+        # starts to fail behind it is another.
+        NEW=""
+        while IFS= read -r JOB; do
+          if ! echo "$OPEN" | jq -e --arg job "$JOB" '.body | contains("- `\($job)` (")' >/dev/null; then
+            NEW="$NEW${NEW:+, }\`$JOB\`"
+          fi
+        done <<<"$FAILING"
+        gh issue edit "$NUMBER" -R "$REPO" --body "$BODY"
+        if [ -n "$NEW" ]; then
+          gh issue comment "$NUMBER" -R "$REPO" --body "Fails now, and did not before: $NEW. $RUN_URL"
+        fi

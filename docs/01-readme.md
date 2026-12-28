@@ -101,3 +101,4 @@ For more details, see:
 - [Delete GitHub action caches belonging to a pull request or branch (`clean-cache.yml`)](../.github/workflows/clean-cache.yml)
 - [Delete GHCR container images by tag, and collect orphaned ones (`clean-images.yml`)](../.github/workflows/clean-images.yml)
 - [Add labels to PRs using a labeler configuration file (`label-pr.yml`)](../.github/workflows/label-pr.yml)
+- [Keep an issue open while a scheduled workflow fails (`report-failure.yml`)](../.github/workflows/report-failure.yml)
