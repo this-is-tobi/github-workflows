@@ -312,7 +312,9 @@ jobs:
 
     - name: Cleanup Kind cluster
       if: ${{ always() }}
-      run: kind delete cluster
+      run: kind delete cluster --name "$CLUSTER_NAME"
+      env:
+        CLUSTER_NAME: ${{ inputs.KIND_CLUSTER_NAME }}
 
     - name: Fail on test errors
       # Runs last so reports, artifacts and cleanup all happen first
