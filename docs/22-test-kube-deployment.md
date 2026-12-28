@@ -43,7 +43,7 @@ Test Kubernetes deployments in an ephemeral [Kind](https://kind.sigs.k8s.io/) (K
       ghcr.io/my-org/api:pr-42
       ghcr.io/my-org/worker:pr-42
   ```
-  Only `ghcr.io` images are authenticated automatically (using `github.token`). Images from other registries must be public or authentication must be handled via `PRE_COMMAND`.
+  Of an image for several platforms, the one of the runner is loaded, under the tag you gave. Only `ghcr.io` images are authenticated automatically (using `github.token`). Images from other registries must be public or authentication must be handled via `PRE_COMMAND`.
 - **IMAGE_ARTIFACTS** loads images that were never pushed to a registry, using `kind load image-archive`. It accepts an exact artifact name or a glob pattern, matching the `pattern` input of `actions/download-artifact`:
   ```yaml
   with:
