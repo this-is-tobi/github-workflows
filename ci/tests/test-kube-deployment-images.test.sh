@@ -116,4 +116,12 @@ test_an_image_that_cannot_be_pulled_fails_the_step() {
   assert_not_called "kind|load"
 }
 
+test_the_cluster_that_is_deleted_is_the_one_that_was_created() {
+  install_stubs
+  export CLUSTER_NAME="chart-testing"
+  run_block "$(extract_run "$WORKFLOW" test-kind 'Cleanup Kind cluster')"
+  assert_status 0
+  assert_called "kind|delete cluster --name chart-testing"
+}
+
 run_tests
