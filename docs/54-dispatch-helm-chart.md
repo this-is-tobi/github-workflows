@@ -21,7 +21,7 @@ The app repository writes nothing: it sends the version to the chart repository,
 | AUTOMERGE_RELEASE     | bool   | Ask the chart repository to merge its update PR when the bump is not a prerelease                                                 | No       | false                  |
 | AUTOMERGE_METHOD      | string | How the chart repository should merge: `auto` (queue until required checks pass, needs **Allow auto-merge** there) or `admin` (merge now, bypassing branch protection) | No       | auto                   |
 | BASE_BRANCH           | string | Branch of `CHART_REPO` the workflow is dispatched on, and the base its pull request is opened against                                    | No       | main                   |
-| RUNS_ON               | string | Runner labels as JSON array                                                                                                             | No       | ["ubuntu-24.04"]       |
+| RUNS_ON               | string | Runner labels as JSON array                                                                                                             | No       | ["ubuntu-26.04"]       |
 
 ## Secrets
 

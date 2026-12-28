@@ -23,7 +23,7 @@ For the publishing half, see [`release-go.yml`](./58-release-go.md).
 | ARTIFACT_RETENTION_DAYS | number  | How long to keep the uploaded artifact                                         | No       | 7                  |
 | CACHE                   | boolean | Whether to cache the module and build caches                                   | No       | true               |
 | FETCH_DEPTH             | number  | Checkout depth                                                                 | No       | 1                  |
-| RUNS_ON                 | string  | Runner labels as JSON array                                                    | No       | '["ubuntu-24.04"]' |
+| RUNS_ON                 | string  | Runner labels as JSON array                                                    | No       | '["ubuntu-26.04"]' |
 
 ## Secrets
 

@@ -9,7 +9,7 @@ Validate Helm chart values files against a JSON schema using `check-jsonschema`.
 | CHART_PATH   | string | Path to the Helm chart directory containing the JSON schema                                                                                          | Yes      | -                  |
 | SCHEMA_FILE  | string | JSON schema filename relative to `CHART_PATH`                                                                                                        | No       | values.schema.json |
 | VALUES_FILES | string | Comma-separated list of values files to validate against the schema, relative to `CHART_PATH` (e.g., `values.yaml,test-values.yaml,values/dev.yaml`) | No       | values.yaml        |
-| RUNS_ON      | string | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                                             | No       | ["ubuntu-24.04"]   |
+| RUNS_ON      | string | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                                             | No       | ["ubuntu-26.04"]   |
 
 ## Permissions
 

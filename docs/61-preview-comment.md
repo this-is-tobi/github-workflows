@@ -14,7 +14,7 @@ Supports multiple services, a `<pr_number>` placeholder in URLs, optional label 
 | MESSAGE_HEADER | string | Custom markdown header line for the comment                                                               | No       | `🤖 Hey !`                                                   |
 | MESSAGE_FOOTER | string | Custom markdown footer for the comment                                                                    | No       | `Please be patient, deployment may take a few minutes. […]` |
 | COMMENT_TAG    | string | Unique tag used to identify and update this comment on subsequent runs (prevents duplicate comments)      | No       | `preview`                                                   |
-| RUNS_ON        | string | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                  | No       | `["ubuntu-24.04"]`                                          |
+| RUNS_ON        | string | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                  | No       | `["ubuntu-26.04"]`                                          |
 
 ## Permissions
 

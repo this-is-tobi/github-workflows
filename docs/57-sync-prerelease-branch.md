@@ -31,7 +31,7 @@ The only thing that decides when it is correct to re-synchronise is "has the rel
 | PRERELEASE_MANIFEST_FILE | string | Release-please manifest of the prerelease branch, the same value as `release-app.yml`'s input | No | .release-please-manifest-rc.json |
 | RELEASE_MANIFEST_FILE | string | Release-please manifest of the release branch, the same value as `release-app.yml`'s input | No | .release-please-manifest.json |
 | MANAGED_FILES     | string  | Files a release rewrites on the release branch that the prerelease branch also rewrites on its own cycle, one path or glob per line, beyond what the release-please config already lists (manifests, changelogs, `extra-files`): the version file the `release-type` itself bumps (`version.txt` for `simple`, `package.json` for `node`, `Chart.yaml` for `helm`), and `Chart.yaml` and the chart README when the chart lives in the repository. See [Conflicts on files a release rewrites](#conflicts-on-files-a-release-rewrites) | No | empty |
-| RUNS_ON           | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                                  | No       | ["ubuntu-24.04"] |
+| RUNS_ON           | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                                  | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 

@@ -19,7 +19,7 @@ This is the same reasoning that separates [`attest-docker.yml`](./31-attest-dock
 | CHARTS     | string  | JSON array of charts to attest, as produced by the `published-charts` output of `release-helm.yml` or `release-helm-local.yml`: `{name, version, repository, digest}` per entry. An empty array is a no-op | Yes      | -                |
 | SIGN       | boolean | Sign the chart digest with cosign keyless signing                                                                                                          | No       | false            |
 | PROVENANCE | boolean | Generate GitHub's standard SLSA build provenance attestation for the chart (records the calling workflow, repository and commit)                            | No       | false            |
-| RUNS_ON    | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                                                    | No       | ["ubuntu-24.04"] |
+| RUNS_ON    | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                                                    | No       | ["ubuntu-26.04"] |
 
 **At least one of `SIGN` and `PROVENANCE` must be enabled.** Neither would fan out a matrix of jobs that log in to a registry and do nothing — green, and indistinguishable from a run that attested everything.
 

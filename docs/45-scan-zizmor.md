@@ -14,7 +14,7 @@ Audit GitHub Actions workflows and actions for security issues using [zizmor](ht
 | MIN_CONFIDENCE   | string  | Drop findings below this confidence (`low`, `medium` or `high`)                                                                                                    | No       | ""               |
 | ONLINE_AUDITS    | boolean | Whether to run the audits that query the GitHub API, using the job token                                                                                           | No       | true             |
 | FAIL_ON_FINDINGS | boolean | Whether to fail the workflow when findings are reported                                                                                                            | No       | true             |
-| RUNS_ON          | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                                                           | No       | ["ubuntu-24.04"] |
+| RUNS_ON          | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                                                           | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 

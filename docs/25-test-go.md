@@ -13,7 +13,7 @@ The defaults are the flags that make a green run mean something: `-count=1` (so 
 | PACKAGES               | string  | Package pattern to test                                                                            | No       | "./..."             |
 | BUILD_TAGS             | string  | Build tag sets as a JSON array of strings; one pass each, `""` meaning no tags                     | No       | '[""]'              |
 | RUNNERS                | string  | Runner label sets to test across, as a JSON array of JSON arrays. Empty uses `RUNS_ON` alone       | No       | ""                  |
-| RUNS_ON                | string  | Runner labels as JSON array                                                                        | No       | '["ubuntu-24.04"]'  |
+| RUNS_ON                | string  | Runner labels as JSON array                                                                        | No       | '["ubuntu-26.04"]'  |
 | RACE                   | boolean | Whether to run with the race detector                                                              | No       | true                |
 | SHUFFLE                | boolean | Whether to randomise test order                                                                    | No       | true                |
 | COUNT                  | string  | Value for `-count`. "1" disables the test result cache                                             | No       | "1"                 |
@@ -68,7 +68,7 @@ jobs:
     permissions:
       contents: read
     with:
-      RUNNERS: '[["ubuntu-24.04"], ["macos-15"]]'
+      RUNNERS: '[["ubuntu-26.04"], ["macos-15"]]'
 ```
 
 ### With a build tag
@@ -112,7 +112,7 @@ jobs:
       contents: read
     with:
       TEST_COMMAND: "make hard"
-      RUNNERS: '[["ubuntu-24.04"], ["macos-15"]]'
+      RUNNERS: '[["ubuntu-26.04"], ["macos-15"]]'
 ```
 
 ### Filling the cache pull requests start from
@@ -142,13 +142,13 @@ jobs:
       contents: read
     with:
       TEST_COMMAND: go vet ./... && go test -exec=true ./... && go test -race -exec=true ./...
-      RUNNERS: '[["ubuntu-24.04"], ["macos-15"]]'
+      RUNNERS: '[["ubuntu-26.04"], ["macos-15"]]'
 ```
 
 `-exec=true` builds each test binary and hands it to `true`, which runs nothing. Go never records that as a test result, so no later run can take it for a pass.
 
 - **Compile with the flags the jobs use.** Go keeps a separate build for each set of them: `-race`, `-trimpath`, another `GOOS`. A job whose flags are missing here still compiles everything, after a restore that reports a hit.
-- **Name every runner image the jobs run on.** The image is part of the key, so a cache saved on `ubuntu-24.04` is never found on `ubuntu-latest` once that label means a newer release. The same goes for `GO_VERSION` and `WORKING_DIRECTORY`.
+- **Name every runner image the jobs run on.** The image is part of the key, so a cache saved on `ubuntu-26.04` is never found on `ubuntu-latest` once that label means a newer release. The same goes for `GO_VERSION` and `WORKING_DIRECTORY`.
 - **Leave the key to this workflow.** Any other job that runs on the default branch with `CACHE` on, a scheduled [`scan-govulncheck.yml`](./43-scan-govulncheck.md) for instance, can save first, and its content then stays until `go.sum`, Go or the image changes. Pass it `CACHE: false`.
 - **Give the tests a cache of their own when they compile something else.** The linter, the builds and the tests share one cache on the same image, and `-race` makes it about twice as large for jobs that read half of it. Name the tests' cache after one more file, here and in the job that runs them:
 

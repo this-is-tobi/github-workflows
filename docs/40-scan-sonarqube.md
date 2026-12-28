@@ -13,7 +13,7 @@ Run SonarQube static analysis and check the quality gate. The workflow optionall
 | SOURCES_PATH           | string  | Paths to the source code that should be analyzed (eg. 'apps,packages')                   | No       | -                   |
 | SONAR_URL              | string  | URL of the SonarQube server                                                              | Yes      | -                   |
 | FAIL_ON_ERROR          | boolean | Whether to fail the workflow on quality gate errors                                      | No       | true                |
-| RUNS_ON                | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-24.04"]    |
+| RUNS_ON                | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-26.04"]    |
 
 ## Secrets
 

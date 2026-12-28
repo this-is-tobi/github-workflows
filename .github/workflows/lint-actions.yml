@@ -12,10 +12,10 @@ on:
         required: false
         default: ""
       RUNS_ON:
-        description: Runner labels as JSON array (e.g., '["ubuntu-24.04"]'); a Linux runner with Docker
+        description: Runner labels as JSON array (e.g., '["ubuntu-26.04"]'); a Linux runner with Docker
         required: false
         type: string
-        default: '["ubuntu-24.04"]'
+        default: '["ubuntu-26.04"]'
 
 # Every `run:` below is bash. Without this GitHub reads the shell off the runner
 # — PowerShell on Windows — so a caller pointing RUNS_ON at one gets a parse

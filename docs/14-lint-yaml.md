@@ -9,7 +9,7 @@ Lint YAML files using `yamllint`. Scans a configurable path for YAML files and r
 | CONFIG_FILE | string  | Path to a `yamllint` configuration file (uses `yamllint` default config when omitted)    | No       | ""               |
 | SCAN_PATH   | string  | Path to scan for YAML files                                                              | No       | .                |
 | STRICT      | boolean | Whether to use strict mode (treats warnings as errors)                                   | No       | false            |
-| RUNS_ON     | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-24.04"] |
+| RUNS_ON     | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-26.04"] |
 
 ## Permissions
 

@@ -63,10 +63,10 @@ on:
         required: false
         default: 0
       RUNS_ON:
-        description: Runner labels as JSON array (e.g., '["ubuntu-24.04"]' or '["self-hosted", "linux"]')
+        description: Runner labels as JSON array (e.g., '["ubuntu-26.04"]' or '["self-hosted", "linux"]')
         type: string
         required: false
-        default: '["ubuntu-24.04"]'
+        default: '["ubuntu-26.04"]'
       FAIL_ON_ERROR:
         description: Whether to fail the workflow on lint findings
         type: boolean

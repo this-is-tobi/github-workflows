@@ -19,7 +19,7 @@ Formatting, `go vet` and optionally golangci-lint over a Go module. Detects the 
 | GOLANGCI_LINT_VERSION | string  | golangci-lint version to install                                                             | No       | "v2.6.2"           |
 | GOLANGCI_LINT_ARGS    | string  | Extra arguments for `golangci-lint run`                                                      | No       | ""                 |
 | CACHE                 | boolean | Whether to cache the module and build caches                                                 | No       | true               |
-| RUNS_ON               | string  | Runner labels as JSON array                                                                  | No       | '["ubuntu-24.04"]' |
+| RUNS_ON               | string  | Runner labels as JSON array                                                                  | No       | '["ubuntu-26.04"]' |
 | FAIL_ON_ERROR         | boolean | Whether to fail the workflow on lint findings                                                | No       | true               |
 
 ## Permissions

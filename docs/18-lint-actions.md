@@ -7,7 +7,7 @@ Lint the GitHub Actions workflows of a repository with `actionlint`: schema, exp
 | Input       | Type   | Description                                                                                                                | Required | Default          |
 | ----------- | ------ | -------------------------------------------------------------------------------------------------------------------------- | -------- | ---------------- |
 | CONFIG_FILE | string | Path to an `actionlint` configuration file, without whitespace (uses `.github/actionlint.yaml` or `.yml` when there is one) | No       | ""               |
-| RUNS_ON     | string | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'`); a Linux runner with Docker                                       | No       | ["ubuntu-24.04"] |
+| RUNS_ON     | string | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'`); a Linux runner with Docker                                       | No       | ["ubuntu-26.04"] |
 
 ## Permissions
 

@@ -23,7 +23,7 @@ Create releases using [`release-please`](https://github.com/googleapis/release-p
 | RELEASE_ASSET_PATHS      | string  | Comma-separated list of local file paths to upload as release assets (e.g., `dist/app-linux-amd64,dist/app-darwin-amd64`)                                                                        | No       | -                                |
 | RELEASE_ARTIFACT_NAMES   | string  | Artifact name or glob pattern matching one or more artifacts (uploaded by previous jobs via `actions/upload-artifact`) to download and attach to the release (e.g., `my-binaries` or `my-app-*`) | No       | -                                |
 | PUBLISH_DRAFT_RELEASE    | boolean | Publish the GitHub Release once the assets have been attached. Enable together with `"draft": true` and `"force-tag-creation": true` in the release-please config to stay compatible with [immutable releases](#immutable-releases)                | No       | false                            |
-| RUNS_ON                  | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                                                                                         | No       | ["ubuntu-24.04"]                 |
+| RUNS_ON                  | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                                                                                         | No       | ["ubuntu-26.04"]                 |
 
 ## Secrets
 

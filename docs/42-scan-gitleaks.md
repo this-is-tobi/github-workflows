@@ -12,7 +12,7 @@ Scan the full git history for leaked secrets using [gitleaks](https://github.com
 | FAIL_ON_LEAKS       | boolean | Whether to fail the workflow when leaks are detected                                                                                | No       | true             |
 | PR_NUMBER           | string  | PR number for comment posting                                                                                                       | No       | -                |
 | GITHUB_SECURITY_TAB | boolean | Whether to upload SARIF to GitHub Security Tab                                                                                      | No       | false            |
-| RUNS_ON             | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                            | No       | ["ubuntu-24.04"] |
+| RUNS_ON             | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                            | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 

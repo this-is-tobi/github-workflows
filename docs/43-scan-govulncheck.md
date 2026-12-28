@@ -16,7 +16,7 @@ Scan a Go module for known vulnerabilities using [govulncheck](https://go.dev/bl
 | GITHUB_SECURITY_TAB   | boolean | Whether to upload SARIF to GitHub Security Tab                                                                        | No       | false            |
 | CATEGORY              | string  | Code scanning category for the SARIF upload. Set a distinct value per module for a caller scanning several modules   | No       | -                |
 | CACHE                 | boolean | Whether to cache the module and build caches                                                                          | No       | true             |
-| RUNS_ON               | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                              | No       | ["ubuntu-24.04"] |
+| RUNS_ON               | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                              | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 

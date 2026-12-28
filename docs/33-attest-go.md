@@ -13,7 +13,7 @@ Generate and attach security attestations (SLSA provenance and/or SBOM) and/or a
 | SBOM                | boolean | Generate an SBOM from the Go module at `WORKING_DIRECTORY`, attest it, and upload it to the release                | No       | false               |
 | SIGN                | boolean | Keyless-sign `CHECKSUMS_FILE` with [cosign](https://github.com/sigstore/cosign)                                     | No       | false               |
 | PUBLISH_DRAFT_RELEASE | boolean | Publish the release once everything is attached, if it is still a draft. For [immutable releases](#immutable-releases); a no-op on a published release | No | false |
-| RUNS_ON             | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                            | No       | `["ubuntu-24.04"]` |
+| RUNS_ON             | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                            | No       | `["ubuntu-26.04"]` |
 
 ## Secrets
 

@@ -59,10 +59,10 @@ on:
         required: false
         default: 0
       RUNS_ON:
-        description: Runner labels as JSON array (e.g., '["ubuntu-24.04"]' or '["self-hosted", "linux"]')
+        description: Runner labels as JSON array (e.g., '["ubuntu-26.04"]' or '["self-hosted", "linux"]')
         type: string
         required: false
-        default: '["ubuntu-24.04"]'
+        default: '["ubuntu-26.04"]'
     secrets:
       APP_CLIENT_ID:
         description: >-

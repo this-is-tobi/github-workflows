@@ -17,7 +17,7 @@ Nothing here is language-specific. buf reads `.proto` files, and what a reposito
 | BREAKING_BRANCH   | string  | Branch to compare against. Empty uses the pull request's base, then the repo default    | No       | ""                 |
 | PATHS             | string  | Limit every check to these paths, space separated                                       | No       | ""                 |
 | FETCH_DEPTH       | number  | Checkout depth. The breaking check reads the base branch out of the local clone         | No       | 0                  |
-| RUNS_ON           | string  | Runner labels as JSON array                                                             | No       | '["ubuntu-24.04"]' |
+| RUNS_ON           | string  | Runner labels as JSON array                                                             | No       | '["ubuntu-26.04"]' |
 | FAIL_ON_ERROR     | boolean | Whether to fail the workflow on findings                                                | No       | true               |
 
 ## Permissions

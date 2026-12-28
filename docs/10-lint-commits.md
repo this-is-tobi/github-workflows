@@ -12,7 +12,7 @@ Validate commit messages follow the [Conventional Commits](https://www.conventio
 | ALLOWED_TYPES      | string  | Comma-separated list of allowed commit types                                                                                 | No       | "feat,fix,docs,style,refactor,perf,test,build,ci,chore,revert" |
 | REQUIRE_SCOPE      | boolean | Whether to require a scope in commit messages                                                                                | No       | false                                                          |
 | MAX_SUBJECT_LENGTH | number  | Maximum length of the commit header line (including `type(scope): ` prefix) — controls commitlint's `header-max-length` rule | No       | 100                                                            |
-| RUNS_ON            | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                     | No       | ["ubuntu-24.04"]                                               |
+| RUNS_ON            | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                     | No       | ["ubuntu-26.04"]                                               |
 
 ## Permissions
 

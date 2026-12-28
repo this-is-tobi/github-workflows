@@ -25,7 +25,7 @@ Build and push container images using Docker Buildx with optional multi-arch sup
 | BUILD_AMD64         | boolean | Build for amd64                                                                           | No       | true             |
 | BUILD_ARM64         | boolean | Build for arm64                                                                           | No       | true             |
 | USE_QEMU            | boolean | Use QEMU emulator for arm64                                                               | No       | false            |
-| RUNS_ON             | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)  | No       | ["ubuntu-24.04"] |
+| RUNS_ON             | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)  | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 
@@ -78,7 +78,7 @@ This workflow never needs `id-token`/`attestations` — it has no nested call th
 
 ## Notes 
 
-- Supports Ubuntu 24.04 and ARM runners for matrix builds.
+- Supports Ubuntu 26.04 and ARM runners for matrix builds.
 - Inputs are validated up-front in the `infos` job: setting both `BUILD_AMD64` and `BUILD_ARM64` to `false` fails fast instead of silently building AMD64 only.
 - `LATEST_TAG` input allows tagging images as `latest`.
 - `TAG_MAJOR_AND_MINOR` creates additional tags for stable releases (e.g., `1.2.3` also tags `1.2` and `1`). Only applies to non-prerelease versions.
@@ -355,7 +355,7 @@ jobs:
       BUILD_ARM64: false
 
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs:
     - build
     permissions:
@@ -400,7 +400,7 @@ jobs:
       CACHE: true
 
   test:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     needs:
     - build
     permissions:
@@ -460,9 +460,9 @@ jobs:
       matrix:
         include:
         - arch: amd64
-          runner: ubuntu-24.04
+          runner: ubuntu-26.04
         - arch: arm64
-          runner: ubuntu-24.04-arm
+          runner: ubuntu-26.04-arm
     runs-on: ${{ matrix.runner }}
     needs:
     - build
