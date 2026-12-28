@@ -145,19 +145,39 @@ jobs:
 
     - name: Pull and load images into Kind
       if: ${{ inputs.IMAGES != '' }}
+      # The manifest of this platform is pulled, and not the image by its name.
+      # Docker 29 keeps the whole index of a multi-platform image with the content
+      # of one platform, `kind load` imports every platform that the index names,
+      # and it fails on the first that was not pulled (kubernetes-sigs/kind#3795).
+      # `docker save --platform` is no way around that for an image with a build
+      # attestation: the archive keeps it, and kind unpacks it as an image.
       run: |
-        echo "$IMAGES" | while IFS= read -r image; do
-          image=$(echo "$image" | xargs)
-          [ -z "$image" ] && continue
-          echo "Pulling $image..."
-          docker pull "$image"
-        done
+        arch=$(docker version --format '{{.Server.Arch}}')
 
         echo "$IMAGES" | while IFS= read -r image; do
           image=$(echo "$image" | xargs)
           [ -z "$image" ] && continue
-          echo "Loading $image into Kind..."
-          kind load docker-image --name "$CLUSTER_NAME" "$image"
+
+          # Empty for an image of one platform, and where the registry does not
+          # say: the pull of the name as it was given then has the last word.
+          digest=$(docker buildx imagetools inspect --raw "$image" |
+            jq -r --arg arch "$arch" 'first(.manifests[]?
+              | select(.platform.os == "linux" and .platform.architecture == $arch)
+              | .digest)') || digest=""
+
+          name="${image%@*}"
+          repository="$name"
+          # A colon before the last slash is the port of a registry.
+          case "${name##*/}" in *:*) repository="${name%:*}" ;; esac
+
+          pulled="$image"
+          if [ -n "$digest" ]; then pulled="$repository@$digest"; fi
+
+          echo "Pulling $image..."
+          docker pull "$pulled"
+          docker tag "$pulled" "$name"
+          echo "Loading $name into Kind..."
+          kind load docker-image --name "$CLUSTER_NAME" "$name"
         done
       env:
         IMAGES: ${{ inputs.IMAGES }}
