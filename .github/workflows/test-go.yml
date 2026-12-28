@@ -100,6 +100,15 @@ on:
         type: boolean
         required: false
         default: true
+      CACHE_DEPENDENCY_PATH:
+        description: >-
+          Files the cache is named after, one per line, from the root of the
+          repository. Empty uses go.sum in WORKING_DIRECTORY, which every Go
+          workflow here uses: another list is another cache, for tests that
+          compile what the linter and the builds never read (`go test -race`).
+        type: string
+        required: false
+        default: ''
       FAIL_ON_ERROR:
         description: Whether to fail the workflow on test failures
         type: boolean
@@ -256,7 +265,7 @@ jobs:
         go-version: ${{ inputs.GO_VERSION }}
         go-version-file: ${{ inputs.GO_VERSION == '' && format('{0}/go.mod', inputs.WORKING_DIRECTORY) || '' }}
         cache: ${{ inputs.CACHE }}
-        cache-dependency-path: ${{ format('{0}/go.sum', inputs.WORKING_DIRECTORY) }}
+        cache-dependency-path: ${{ inputs.CACHE_DEPENDENCY_PATH || format('{0}/go.sum', inputs.WORKING_DIRECTORY) }}
 
     - name: Run tests
       working-directory: ${{ inputs.WORKING_DIRECTORY }}
