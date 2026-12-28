@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.49.0](https://github.com/this-is-tobi/github-workflows/compare/v0.48.11...v0.49.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* **runners:** RUNS_ON defaults to ubuntu-26.04. Pass '["ubuntu-24.04"]' to stay on the older image. test-kube-deployment uses the Helm of the image, which is Helm 4 there and Helm 3 on 24.04. A Go cache is found on the image it was saved on alone, so the first run of each job starts without one.
+
+### Features
+
+* **runners:** the workflows run on Ubuntu 26.04 by default ([1027207](https://github.com/this-is-tobi/github-workflows/commit/102720722a76a76f5db645aa1f13c6b6770ca246))
+* **test-go:** the tests can keep a cache of their own ([571bfd4](https://github.com/this-is-tobi/github-workflows/commit/571bfd454af8103b4200e083d12c658fa68c57d5))
+
+
+### Bug Fixes
+
+* **test-kube-deployment:** an image for several platforms can be loaded with Docker 29 ([c6ce4fe](https://github.com/this-is-tobi/github-workflows/commit/c6ce4fe9d2adf70f9831500a1a941782c0a2c5f2))
+* **test-kube-deployment:** the cluster that is deleted is the one it created ([fc0342f](https://github.com/this-is-tobi/github-workflows/commit/fc0342ffe4ba7085c362275189965ed01047c6cb))
+
 ## [0.48.11](https://github.com/this-is-tobi/github-workflows/compare/v0.48.10...v0.48.11) (2026-12-26)
 
 
