@@ -25,6 +25,7 @@ The defaults are the flags that make a green run mean something: `-count=1` (so 
 | COVERAGE_ARTIFACT_NAME | string  | Artifact name for the coverage profile                                                             | No       | go-tests-coverage   |
 | COVERAGE_ARTIFACT_PATH | string  | Path of the coverage profile                                                                       | No       | ./coverage.out      |
 | CACHE                  | boolean | Whether to cache the module and build caches                                                       | No       | true                |
+| CACHE_DEPENDENCY_PATH  | string  | Files the cache is named after, one per line, from the root of the repository                      | No       | `go.sum`            |
 | FAIL_ON_ERROR          | boolean | Whether to fail the workflow on test failures                                                      | No       | true                |
 
 ## Permissions
@@ -149,6 +150,14 @@ jobs:
 - **Compile with the flags the jobs use.** Go keeps a separate build for each set of them: `-race`, `-trimpath`, another `GOOS`. A job whose flags are missing here still compiles everything, after a restore that reports a hit.
 - **Name every runner image the jobs run on.** The image is part of the key, so a cache saved on `ubuntu-24.04` is never found on `ubuntu-latest` once that label means a newer release. The same goes for `GO_VERSION` and `WORKING_DIRECTORY`.
 - **Leave the key to this workflow.** Any other job that runs on the default branch with `CACHE` on, a scheduled [`scan-govulncheck.yml`](./43-scan-govulncheck.md) for instance, can save first, and its content then stays until `go.sum`, Go or the image changes. Pass it `CACHE: false`.
+- **Give the tests a cache of their own when they compile something else.** The linter, the builds and the tests share one cache on the same image, and `-race` makes it about twice as large for jobs that read half of it. Name the tests' cache after one more file, here and in the job that runs them:
+
+  ```yaml
+  with:
+    CACHE_DEPENDENCY_PATH: |
+      go.sum
+      go.mod
+  ```
 - **A key that already holds the wrong content is not replaced.** Delete it once with `gh cache delete <key>`, then run this workflow again.
 - **Keep it away from what you publish.** Every job of the default branch can restore this cache. [`release-go.yml`](./58-release-go.md) never does.
 
