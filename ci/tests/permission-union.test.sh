@@ -180,13 +180,13 @@ on:
         required: true
 jobs:
   caller:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions: {}
     if: ${{ inputs.RUN_MODE == 'caller' }}
     steps:
     - run: 'true'
   called:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     if: ${{ inputs.RUN_MODE == 'called' }}

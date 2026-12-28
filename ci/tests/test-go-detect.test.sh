@@ -20,7 +20,7 @@ in_module_dir() {
 }
 
 default_env() {
-  export RUNNERS_INPUT="" RUNS_ON_INPUT='["ubuntu-24.04"]' BUILD_TAGS_INPUT='[""]'
+  export RUNNERS_INPUT="" RUNS_ON_INPUT='["ubuntu-26.04"]' BUILD_TAGS_INPUT='[""]'
 }
 
 run_detect() {
@@ -78,17 +78,17 @@ test_an_absent_runners_input_wraps_runs_on_into_a_one_entry_matrix() {
   printf 'module example.com/x\n' >go.mod
   run_detect
   assert_status 0
-  assert_file_contains "$GITHUB_OUTPUT" 'runners=[["ubuntu-24.04"]]'
+  assert_file_contains "$GITHUB_OUTPUT" 'runners=[["ubuntu-26.04"]]'
 }
 
 test_an_explicit_runners_input_is_used_as_given() {
   in_module_dir
   default_env
-  export RUNNERS_INPUT='[["ubuntu-24.04"],["macos-15"]]'
+  export RUNNERS_INPUT='[["ubuntu-26.04"],["macos-15"]]'
   printf 'module example.com/x\n' >go.mod
   run_detect
   assert_status 0
-  assert_file_contains "$GITHUB_OUTPUT" 'runners=[["ubuntu-24.04"],["macos-15"]]'
+  assert_file_contains "$GITHUB_OUTPUT" 'runners=[["ubuntu-26.04"],["macos-15"]]'
 }
 
 # Both matrix inputs reach a shell argument or a `runs-on`, so a malformed one

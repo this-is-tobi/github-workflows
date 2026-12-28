@@ -1344,7 +1344,7 @@ jobs:
     with:
       # A suite that reads the machine it runs on passes on the machine it was
       # written on; a second operating system is what notices
-      RUNNERS: '[["ubuntu-24.04"], ["macos-15"]]'
+      RUNNERS: '[["ubuntu-26.04"], ["macos-15"]]'
       BUILD_TAGS: '["", "ai"]'
       COVERAGE: true
 

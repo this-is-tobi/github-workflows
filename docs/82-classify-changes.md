@@ -9,7 +9,7 @@ Classify a pull request's changed files so a pipeline runs the gates a change ca
 | PROSE_PATTERNS | string | JSON array of shell patterns for the files no gate behind `code` reads. A file none of them matches is code              | No       | `'["docs/*", "*.md", "LICENSE", "NOTICE", ".release-please-manifest.json"]'` |
 | GROUPS         | string | JSON object of named pattern arrays, each reported true when any changed file matches (e.g. `'{"chart": ["charts/*"]}'`) | No       | `"{}"`                                                                       |
 | MODULE_ROOT    | string | Directory whose subdirectories are separate modules (e.g. `plugins/`). Empty reports every code change as shared         | No       | `""`                                                                         |
-| RUNS_ON        | string | Runner labels as JSON array                                                                                              | No       | `'["ubuntu-24.04"]'`                                                         |
+| RUNS_ON        | string | Runner labels as JSON array                                                                                              | No       | `'["ubuntu-26.04"]'`                                                         |
 
 ## Outputs
 
@@ -110,7 +110,7 @@ jobs:
   test:
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:

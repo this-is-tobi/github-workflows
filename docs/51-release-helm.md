@@ -23,7 +23,7 @@ For a **monorepo** — a chart living alongside application code, where the tag 
 | HELM_REPOS            | string  | Helm repositories to add for chart dependencies (name=url, comma-separated). Optional; skipped if empty.                          | No       | -                |
 | REGISTRY              | string  | OCI registry to push charts to (e.g. `ghcr.io`, `registry.gitlab.com`)                                                            | No       | ghcr.io          |
 | REPOSITORY            | string  | Repository path in the OCI registry (defaults to `github.repository`)                                                             | No       | -                |
-| RUNS_ON               | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                          | No       | ["ubuntu-24.04"] |
+| RUNS_ON               | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                          | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 

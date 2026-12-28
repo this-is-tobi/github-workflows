@@ -14,7 +14,7 @@ Run a command inside a built Docker image, from either a registry reference or a
 | WORKSPACE_PATH      | string | Repository path mounted read-only into the container                                     | No       | -                |
 | WORKSPACE_MOUNT     | string | Path `WORKSPACE_PATH` is mounted at inside the container                                 | No       | /workspace       |
 | RUN_ARGS            | string | Extra arguments passed to `docker run` (e.g., `--network host -e FOO=bar`)               | No       | -                |
-| RUNS_ON             | string | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-24.04"] |
+| RUNS_ON             | string | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 

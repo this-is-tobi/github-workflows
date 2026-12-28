@@ -19,7 +19,7 @@ It returns the digest of what it pushed, so [`attest-docker.yml`](./31-attest-do
 | ARTIFACT_METADATA    | boolean | Stamp `org.opencontainers.image.source`, `.revision` and `.version` as annotations on the manifest (the repository, the commit and the tag). The source annotation is what links a GHCR package to its repository.             | No       | true             |
 | ARTIFACT_ANNOTATIONS | string  | Newline-separated list of extra manifest annotations (e.g. `my.annotation=value`), applied after the standard set.                                                                                                           | No       | -                |
 | ALLOW_OVERWRITE      | boolean | Push over a tag that already exists. Off by default: a consumer that pins a version expects it to keep meaning the same content, and a registry tag can be re-pushed.                                                       | No       | false            |
-| RUNS_ON              | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                                                                                                                     | No       | ["ubuntu-24.04"] |
+| RUNS_ON              | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                                                                                                                     | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 

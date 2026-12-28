@@ -31,17 +31,17 @@ on:
       RUNNERS:
         description: >-
           Runner labels to test across, as a JSON array of JSON arrays (e.g.
-          '[["ubuntu-24.04"], ["macos-15"]]'). Empty uses RUNS_ON alone. A suite
+          '[["ubuntu-26.04"], ["macos-15"]]'). Empty uses RUNS_ON alone. A suite
           that reads the machine it runs on passes on the machine it was written
           on; a second operating system is what notices
         type: string
         required: false
         default: ""
       RUNS_ON:
-        description: Runner labels as JSON array (e.g., '["ubuntu-24.04"]' or '["self-hosted", "linux"]')
+        description: Runner labels as JSON array (e.g., '["ubuntu-26.04"]' or '["self-hosted", "linux"]')
         type: string
         required: false
-        default: '["ubuntu-24.04"]'
+        default: '["ubuntu-26.04"]'
       RACE:
         description: Whether to run with the race detector
         type: boolean
@@ -218,7 +218,7 @@ jobs:
           RUNNERS_JSON=$(printf '%s' "$RUNS_ON_INPUT" | jq -c '[.]')
         fi
         if ! printf '%s' "$RUNNERS_JSON" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1; then
-          echo "::error::RUNNERS must be a non-empty JSON array of runner label arrays, e.g. '[[\"ubuntu-24.04\"],[\"macos-15\"]]'"
+          echo "::error::RUNNERS must be a non-empty JSON array of runner label arrays, e.g. '[[\"ubuntu-26.04\"],[\"macos-15\"]]'"
           exit 1
         fi
         echo "Runner matrix: $RUNNERS_JSON"

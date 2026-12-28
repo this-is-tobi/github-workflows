@@ -8,7 +8,7 @@ Aggregate the results of every job in a workflow into the single status check a 
 | ------------- | ------- | ------------------------------------------------------------------------------------------------- | -------- | -------------------- |
 | NEEDS         | string  | The calling job's own `needs` context, serialised with `toJson`                                    | Yes      | -                    |
 | ALLOW_SKIPPED | boolean | Whether a skipped job counts as a pass — required for a path-filtered pipeline                     | No       | `true`               |
-| RUNS_ON       | string  | Runner labels as JSON array                                                                       | No       | `'["ubuntu-24.04"]'` |
+| RUNS_ON       | string  | Runner labels as JSON array                                                                       | No       | `'["ubuntu-26.04"]'` |
 
 ## Permissions
 

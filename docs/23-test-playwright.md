@@ -16,7 +16,7 @@ Run end-to-end Playwright tests across a dynamic matrix of browsers. Handles Jav
 | ARTIFACT_PATH      | string  | Path to upload as artifact on failure (e.g., `test-results/`, `screenshots/`)                    | No       | -                                        |
 | ARTIFACT_RETENTION | number  | Number of days to keep failure artifacts                                                         | No       | `14`                                     |
 | FAIL_ON_ERROR      | boolean | Whether to fail the workflow on test errors                                                      | No       | `true`                                   |
-| RUNS_ON            | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)         | No       | `["ubuntu-24.04"]`                       |
+| RUNS_ON            | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)         | No       | `["ubuntu-26.04"]`                       |
 
 ## Permissions
 

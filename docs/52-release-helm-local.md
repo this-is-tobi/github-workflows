@@ -31,7 +31,7 @@ The same reasoning splits [`dispatch-helm-chart.yml`](./54-dispatch-helm-chart.m
 | REGISTRY      | string | OCI registry to push charts to (e.g. `ghcr.io`, `registry.gitlab.com`)                                                                                     | No       | ghcr.io          |
 | REPOSITORY    | string | Repository path in the OCI registry (defaults to `github.repository`)                                                                                     | No       | -                |
 | ALLOW_OVERWRITE | boolean | Push a chart version that is already in the registry. Off by default: every package is checked before any is pushed, and only a "not found" answer lets it through | No | false |
-| RUNS_ON       | string | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)                                                                  | No       | ["ubuntu-24.04"] |
+| RUNS_ON       | string | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)                                                                  | No       | ["ubuntu-26.04"] |
 
 ## Secrets
 

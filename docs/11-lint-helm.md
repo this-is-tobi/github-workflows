@@ -11,7 +11,7 @@ Comprehensive Helm chart validation with two parallel jobs: chart structure lint
 | CHARTS_DIR        | string  | Directory scanned by `helm-docs` for the `lint-docs` job. Should match, or contain, the `chart-dirs` configured in `CT_CONF_PATH` - e.g. a chart's own directory for a monorepo with a single chart at its root. | No       | charts           |
 | LINT_CHARTS       | boolean | Whether to run the chart linting job                                                     | No       | true             |
 | LINT_DOCS         | boolean | Whether to run the chart docs linting job                                                | No       | true             |
-| RUNS_ON           | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-24.04"] |
+| RUNS_ON           | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-26.04"] |
 
 ## Permissions
 

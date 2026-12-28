@@ -12,7 +12,7 @@ For GitHub Actions caches, see [clean-cache](./70-clean-cache.md).
 | CLEAN_TAGGED   | boolean | Delete the version carrying exactly the tag present in `IMAGE`                           | No       | true                |
 | CLEAN_ORPHANED | boolean | Delete every version whose tags are all git SHAs                                         | No       | false               |
 | PROTECTED_TAGS | string  | Comma separated tags never to delete, on top of the version-like tags always kept        | No       | latest,main,develop |
-| RUNS_ON        | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-24.04"]    |
+| RUNS_ON        | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-26.04"]    |
 
 ## Permissions
 

@@ -7,7 +7,7 @@ Audit a repository's supply-chain security practices with [OpenSSF Scorecard](ht
 | Input               | Type    | Description                                                                                          | Required | Default            |
 | ------------------- | ------- | ---------------------------------------------------------------------------------------------------- | -------- | ------------------ |
 | GITHUB_SECURITY_TAB | boolean | Whether to upload the SARIF report to the GitHub Security tab (Code scanning)                        | No       | `true`             |
-| RUNS_ON             | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`). Linux only | No       | `["ubuntu-24.04"]` |
+| RUNS_ON             | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`). Linux only | No       | `["ubuntu-26.04"]` |
 
 ## Secrets
 

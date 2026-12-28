@@ -77,10 +77,10 @@ on:
         type: boolean
         default: true
       RUNS_ON:
-        description: Runner labels as JSON array (e.g., '["ubuntu-24.04"]' or '["self-hosted", "linux"]')
+        description: Runner labels as JSON array (e.g., '["ubuntu-26.04"]' or '["self-hosted", "linux"]')
         required: false
         type: string
-        default: '["ubuntu-24.04"]'
+        default: '["ubuntu-26.04"]'
     secrets:
       NPM_TOKEN:
         description: >-

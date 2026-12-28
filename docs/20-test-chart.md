@@ -7,7 +7,7 @@ Test Helm charts by installing them in a Kubernetes cluster using `chart-testing
 | Input        | Type   | Description                                                                              | Required | Default          |
 | ------------ | ------ | ---------------------------------------------------------------------------------------- | -------- | ---------------- |
 | CT_CONF_PATH | string | Path to the chart-testing configuration file                                             | Yes      | -                |
-| RUNS_ON      | string | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-24.04"] |
+| RUNS_ON      | string | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-26.04"] |
 
 ## Permissions
 

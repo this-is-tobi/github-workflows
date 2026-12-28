@@ -22,7 +22,7 @@ Supports Node.js and Bun runtimes, all major package managers (npm, yarn, pnpm, 
 | PROVENANCE        | boolean | Generate a signed SLSA provenance attestation for the published package. Requires `ACCESS: public` — see [Provenance](#provenance) below | No       | false                        |
 | DRY_RUN           | boolean | Perform a dry-run publish (validate without uploading)                                        | No       | false                        |
 | FAIL_ON_ERROR     | boolean | Whether to fail the workflow on publish errors                                                | No       | true                         |
-| RUNS_ON           | string  | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`)      | No       | `["ubuntu-24.04"]`           |
+| RUNS_ON           | string  | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`)      | No       | `["ubuntu-26.04"]`           |
 
 ## Secrets
 

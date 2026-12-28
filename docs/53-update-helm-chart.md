@@ -27,7 +27,7 @@ The chart version and the app version are **decoupled on purpose**: an app relea
 | AUTOMERGE_RELEASE     | bool   | Automatically merge the PR when the bump is not a prerelease (called mode)                  | No       | false                  |
 | AUTOMERGE_METHOD      | string | How the PR is merged when automerge is enabled: `auto` (queue until required checks pass, needs **Allow auto-merge**) or `admin` (merge now, bypassing branch protection) | No       | auto                   |
 | BASE_BRANCH           | string | Base branch to open the chart-update pull request against (called mode)                           | No       | main                   |
-| RUNS_ON               | string | Runner labels as JSON array                                                                       | No       | ["ubuntu-24.04"]       |
+| RUNS_ON               | string | Runner labels as JSON array                                                                       | No       | ["ubuntu-26.04"]       |
 
 ## Secrets
 

@@ -20,7 +20,7 @@ This is the publishing half of the Go pipeline. The compiling half is [`build-go
 | ARTIFACT_NAME           | string  | Artifact name for the released `dist`. Empty uploads nothing                | No       | ""                 |
 | ARTIFACT_RETENTION_DAYS | number  | How long to keep the uploaded artifact                                      | No       | 7                  |
 | FETCH_DEPTH             | number  | Checkout depth. 0 fetches the whole history, which is what versioning needs | No       | 0                  |
-| RUNS_ON                 | string  | Runner labels as JSON array                                                 | No       | '["ubuntu-24.04"]' |
+| RUNS_ON                 | string  | Runner labels as JSON array                                                 | No       | '["ubuntu-26.04"]' |
 
 ## Secrets
 

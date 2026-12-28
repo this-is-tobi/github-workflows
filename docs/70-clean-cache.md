@@ -10,7 +10,7 @@ For container images, see [clean-images](./71-clean-images.md).
 | ----------- | ------ | ------------------------------------------------------------------------------------------ | -------- | ---------------- |
 | PR_NUMBER   | number | ID number of the pull request whose caches should be deleted                             | No       | -                |
 | BRANCH_NAME | string | Branch name whose caches should be deleted                                               | No       | -                |
-| RUNS_ON     | string | Runner labels as JSON array (e.g., `'["ubuntu-24.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-24.04"] |
+| RUNS_ON     | string | Runner labels as JSON array (e.g., `'["ubuntu-26.04"]'` or `'["self-hosted", "linux"]'`) | No       | ["ubuntu-26.04"] |
 
 ## Permissions
 
