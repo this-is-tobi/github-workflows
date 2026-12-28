@@ -73,8 +73,8 @@ jobs:
         fi
 
         # Whatever is neither a pass nor a skip. A cancelled job is among them: it is
-        # what a job that ran into its timeout-minutes is, and on a schedule nobody is
-        # there to press the button.
+        # what a job that ran into its timeout-minutes is. A run that was cancelled
+        # whole never gets here, since the caller asks for `!cancelled()`.
         FAILING=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result | IN("success", "skipped") | not) | .key')
         PASSED=$(echo "$NEEDS" | jq -r '[.[] | select(.result == "success")] | length')
 
