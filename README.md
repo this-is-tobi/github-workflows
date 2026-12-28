@@ -101,6 +101,7 @@ For more details, see:
 - [Delete GitHub action caches belonging to a pull request or branch (`clean-cache.yml`)](./.github/workflows/clean-cache.yml)
 - [Delete GHCR container images by tag, and collect orphaned ones (`clean-images.yml`)](./.github/workflows/clean-images.yml)
 - [Add labels to PRs using a labeler configuration file (`label-pr.yml`)](./.github/workflows/label-pr.yml)
+- [Keep an issue open while a scheduled workflow fails (`report-failure.yml`)](./.github/workflows/report-failure.yml)
 
 
 ## Documentation
@@ -151,4 +152,5 @@ For more details, see:
 - [Label PR](./docs/80-labeler-pr.md) *- Automatic pull request labeling*
 - [Check Jobs](./docs/81-check-jobs.md) *- One required status check for a pipeline whose jobs vary*
 - [Classify Changes](./docs/82-classify-changes.md) *- Run only the gates a pull request's files can affect, without a filter action*
+- [Report Failure](./docs/83-report-failure.md) *- An issue that is open while a scheduled workflow fails*
 - [CI/CD Examples](./docs/90-global-workflows-examples.md) *- Complete CI/CD pipeline examples*
