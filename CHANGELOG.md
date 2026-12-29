@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.50.0](https://github.com/this-is-tobi/github-workflows/compare/v0.49.0...v0.50.0) (2026-12-29)
+
+
+### Features
+
+* **report-failure:** an issue is open while a scheduled workflow fails ([93f73eb](https://github.com/this-is-tobi/github-workflows/commit/93f73eb6d926ce4825965723fec872a8d44388d0))
+
+
+### Dependencies
+
+* **deps:** update peter-evans/create-pull-request to v8.1.5 ([ec5125b](https://github.com/this-is-tobi/github-workflows/commit/ec5125bef0156b829fece719fdebb037c453edd5))
+* **deps:** update zizmor to v1.34.0 ([7ae4916](https://github.com/this-is-tobi/github-workflows/commit/7ae491689a15c6f421a237bed2126eda67dca1ee))
+
 ## [0.49.0](https://github.com/this-is-tobi/github-workflows/compare/v0.48.11...v0.49.0) (2026-12-28)
 
 
