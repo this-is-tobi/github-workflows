@@ -70,11 +70,12 @@ Worth knowing:
 
 ## Verifying attestations
 
-**Provenance and SBOM** are both GitHub attestations (also visible in the repository's Attestations tab), verified the same way, against the checksums file the subjects were derived from or against any individual downloaded asset:
+**Provenance and SBOM** are both GitHub attestations (also visible in the repository's Attestations tab), verified the same way, against any downloaded asset that the checksums file lists:
 
 ```sh
-gh attestation verify checksums.txt --owner <org>
-gh attestation verify myapp_1.2.3_linux_amd64.tar.gz --owner <org>
+gh attestation verify myapp_1.2.3_linux_amd64.tar.gz \
+  --repo <org>/<repo> \
+  --signer-workflow <org>/<workflows-repo>/.github/workflows/attest-go.yml
 ```
 
 **Signing** is a cosign bundle, downloaded alongside the file it covers:
@@ -82,12 +83,16 @@ gh attestation verify myapp_1.2.3_linux_amd64.tar.gz --owner <org>
 ```sh
 cosign verify-blob --bundle checksums.txt.cosign.bundle \
   --certificate-identity-regexp '^https://github.com/<org>/<workflows-repo>/.github/workflows/attest-go.yml@' \
+  --certificate-github-workflow-repository <org>/<repo> \
+  --certificate-github-workflow-ref refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   checksums.txt
 ```
 
 > [!IMPORTANT]
 > The certificate identity is the **reusable workflow that signed it** - `attest-go.yml` in the repository hosting these workflows - not the repository being released. Keyless signing records the called workflow in the certificate, so anchoring the pattern to your own repository will fail to match. Do not drop the constraint to make it pass: without it, verification accepts a signature from anyone.
+>
+> The identity alone is not enough either. Any repository can call a public reusable workflow, and the certificate's identity is then the same. The repository and the branch that called it are in the certificate as well: pin them with `--certificate-github-workflow-repository` and `--certificate-github-workflow-ref`, as above, or the check accepts a file that somebody else had signed by the same workflow.
 
 ## Examples
 

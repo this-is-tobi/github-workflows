@@ -79,15 +79,23 @@ If you publish only to OCI, prefer this workflow and hold no GPG key at all. A l
 ```bash
 # Signature (SIGN)
 cosign verify ghcr.io/my-org/my-repo/my-chart@sha256:... \
-  --certificate-identity-regexp '^https://github.com/my-org/my-repo/' \
+  --certificate-identity-regexp '^https://github.com/<org>/<workflows-repo>/.github/workflows/attest-helm.yml@' \
+  --certificate-github-workflow-repository my-org/my-repo \
+  --certificate-github-workflow-ref refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
 # Build provenance (PROVENANCE)
 gh attestation verify oci://ghcr.io/my-org/my-repo/my-chart@sha256:... \
-  --repo my-org/my-repo
+  --repo my-org/my-repo \
+  --signer-workflow <org>/<workflows-repo>/.github/workflows/attest-helm.yml
 ```
 
-The identity is the workflow that produced the attestation, so pin it as tightly as your setup allows — an exact `--certificate-identity` for the specific workflow file is stronger than the regexp above.
+> [!IMPORTANT]
+> The certificate identity is the **reusable workflow that signed it** — `attest-helm.yml` in the repository hosting these workflows — not the repository being released. Keyless signing records the called workflow in the certificate, so anchoring the pattern to your own repository will fail to match. Do not drop the constraint to make it pass: without it, verification accepts a signature from anyone.
+>
+> The identity alone is not enough either. Any repository can call a public reusable workflow, and the certificate's identity is then the same. The repository and the branch that called it are in the certificate as well: pin them with `--certificate-github-workflow-repository` and `--certificate-github-workflow-ref`, as above, or the check accepts a file that somebody else had signed by the same workflow.
+
+Pin the identity as tightly as your setup allows — an exact `--certificate-identity`, with the tag or the commit the workflow is called at, is stronger than the regexp above.
 
 ## Examples
 
