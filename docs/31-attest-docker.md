@@ -52,7 +52,9 @@ The two attestations use different mechanisms, so they are verified with differe
 **Provenance** — a GitHub attestation, also visible in the repository's Attestations tab:
 
 ```sh
-gh attestation verify oci://<registry>/<image>:<tag> --owner <org>
+gh attestation verify oci://<registry>/<image>:<tag> \
+  --repo <org>/<repo> \
+  --signer-workflow <org>/<workflows-repo>/.github/workflows/attest-docker.yml
 ```
 
 **SBOM** — a cosign attestation:
@@ -60,12 +62,16 @@ gh attestation verify oci://<registry>/<image>:<tag> --owner <org>
 ```sh
 cosign verify-attestation --type spdxjson \
   --certificate-identity-regexp '^https://github.com/<org>/<workflows-repo>/.github/workflows/attest-docker.yml@' \
+  --certificate-github-workflow-repository <org>/<repo> \
+  --certificate-github-workflow-ref refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   <registry>/<image>@<digest>
 ```
 
 > [!IMPORTANT]
 > The certificate identity is the **reusable workflow that signed it** — `attest-docker.yml` in the repository hosting these workflows — not the repository being released. Keyless signing records the called workflow in the certificate, so anchoring the pattern to your own repository will fail to match. Do not drop the constraint to make it pass: without it, verification accepts a signature from anyone.
+>
+> The identity alone is not enough either. Any repository can call a public reusable workflow, and the certificate's identity is then the same. The repository and the branch that called it are in the certificate as well: pin them with `--certificate-github-workflow-repository` and `--certificate-github-workflow-ref`, as above, or the check accepts a file that somebody else had signed by the same workflow.
 
 ### Why the SBOM uses cosign
 
