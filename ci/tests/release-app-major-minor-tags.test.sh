@@ -11,7 +11,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 WORKFLOW="$WORKFLOWS_DIR/release-app.yml"
 BLOCK=$(extract_run release-app.yml release "Tag major and minor versions")
-VALIDATE=$(extract_run release-app.yml release "Validate inputs")
 
 ZEROS="0000000000000000000000000000000000000000"
 
@@ -163,7 +162,7 @@ WRAPPER
   hash -r
 }
 
-test_the_push_keeps_the_checkout_credential_by_default() {
+test_the_push_keeps_the_checkout_credential_without_another() {
   remote_and_clone
   headers_at_the_push
 
@@ -212,45 +211,20 @@ test_the_app_credential_does_not_outlive_the_step() {
   fi
 }
 
-test_the_elevated_credential_is_only_used_when_asked_for() {
-  local token
-  token=$(yq -r '.jobs.release.steps[] | select(.name == "Tag major and minor versions") | .env.PUSH_TOKEN' "$WORKFLOW")
-  if [ "$token" != "\${{ inputs.TAG_MAJOR_AND_MINOR_AS_APP && (steps.app-token.outputs.token || secrets.GH_PAT) || '' }}" ]; then
-    printf 'FAIL: unexpected credential expression: %q\n' "$token" >&2
+# The credential the caller supplied is the one that moves the tags, with nothing
+# to switch on: the one release-please was given for the release tag itself.
+test_the_tags_are_pushed_with_the_credential_of_the_release() {
+  local release tags
+  release=$(yq -r '.jobs.release.steps[] | select(.id == "release") | .with.token' "$WORKFLOW")
+  tags=$(yq -r '.jobs.release.steps[] | select(.name == "Tag major and minor versions") | .env.PUSH_TOKEN' "$WORKFLOW")
+  if [ "$tags" != "\${{ steps.app-token.outputs.token || secrets.GH_PAT }}" ]; then
+    printf 'FAIL: unexpected credential expression: %q\n' "$tags" >&2
     exit 1
   fi
-}
-
-# --- Asking for it without a credential --------------------------------------
-
-validate_env() {
-  export AUTOMERGE_METHOD="auto"
-  export HAS_PARTIAL_APP_AUTH="false"
-  export HAS_APP_AUTH="false"
-  export HAS_PAT="false"
-  export TAG_AS_APP="true"
-}
-
-# Before anything is released: found at the push, the release exists and the
-# tags callers use still name the one before.
-test_validate_refuses_to_tag_as_the_app_without_one() {
-  validate_env
-
-  run_block "$VALIDATE"
-
-  assert_status 1
-  assert_output_contains "TAG_MAJOR_AND_MINOR_AS_APP"
-}
-
-test_validate_accepts_either_credential() {
-  validate_env
-  export HAS_APP_AUTH="true"
-  run_block "$VALIDATE"
-  assert_status 0
-
-  export HAS_APP_AUTH="false" HAS_PAT="true"
-  run_block "$VALIDATE"
-  assert_status 0
+  if [ "$release" != "${tags% \}\}} || github.token }}" ]; then
+    printf 'FAIL: the release tag and the others are not pushed alike: %q and %q\n' "$release" "$tags" >&2
+    exit 1
+  fi
 }
 
 run_tests

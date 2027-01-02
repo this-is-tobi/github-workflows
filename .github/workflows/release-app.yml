@@ -13,15 +13,6 @@ on:
         type: boolean
         required: false
         default: false
-      TAG_MAJOR_AND_MINOR_AS_APP:
-        description: >-
-          Push the tags of TAG_MAJOR_AND_MINOR with the App credentials, or
-          GH_PAT, instead of GITHUB_TOKEN. For a repository whose tag ruleset
-          lets only that App, or that user, move them. Unlike the default, those
-          pushes fire the repository's own `push: tags:` triggers
-        type: boolean
-        required: false
-        default: false
       RELEASE_ASSET_PATHS:
         description: Comma-separated list of local file paths to upload as release assets (e.g., 'dist/app-linux-amd64,dist/app-darwin-amd64')
         type: string
@@ -226,20 +217,11 @@ jobs:
     - name: Validate inputs
       env:
         AUTOMERGE_METHOD: ${{ inputs.AUTOMERGE_METHOD }}
-        TAG_AS_APP: ${{ inputs.TAG_MAJOR_AND_MINOR_AS_APP }}
-        HAS_PAT: ${{ secrets.GH_PAT != '' }}
       run: |
         set -euo pipefail
 
         if [ "$HAS_PARTIAL_APP_AUTH" = "true" ]; then
           echo "::error::APP_CLIENT_ID and APP_PRIVATE_KEY must be supplied together, but only one was. Continuing would silently fall back to GH_PAT or GITHUB_TOKEN instead of authenticating as the App."
-          exit 1
-        fi
-
-        # Asked here because the push comes after the release: refused there, the
-        # release exists and the tags its users follow still name the last one.
-        if [ "$TAG_AS_APP" = "true" ] && [ "$HAS_APP_AUTH" != "true" ] && [ "$HAS_PAT" != "true" ]; then
-          echo "::error::TAG_MAJOR_AND_MINOR_AS_APP needs the credential it pushes with: supply APP_CLIENT_ID and APP_PRIVATE_KEY, or GH_PAT."
           exit 1
         fi
 
@@ -264,20 +246,15 @@ jobs:
         permission-pull-requests: write
         permission-issues: write
 
-    # Deliberately NOT given the App token. The `git push` steps below move tags,
-    # the prerelease branch and the release-please branch; under a credential
-    # that can trigger workflows those pushes would re-enter the caller's CD
-    # pipeline (e.g. a caller triggering on `push: branches: [develop]`).
-    # Keeping the default GITHUB_TOKEN here means those git pushes cannot
-    # trigger anything, while release-please still gets the App token below for
-    # the parts that need it. Do NOT add `token:` to this step.
+    # Deliberately NOT given the App token: what this step is given stays in the
+    # checkout for the whole job. The two steps below that push with git take the
+    # App token, or GH_PAT, for their own push and leave nothing behind. Do NOT
+    # add `token:` to this step.
     #
-    # This bounds git pushes only. release-please creates the release tag and
-    # the GitHub Release through the API with its own token, so under App or PAT
-    # auth those DO fire `push: tags:` and `release:` triggers - which is often
-    # the point, but check the caller's triggers before switching. The
-    # major/minor tags pushed by git below stay inert, unless
-    # TAG_MAJOR_AND_MINOR_AS_APP asks for them to be pushed like the rest.
+    # Under App or PAT auth every tag this job creates - release-please's through
+    # the API, the major and minor ones by git - DOES fire `push: tags:`, and the
+    # GitHub Release fires `release:`. That is often the point, but check the
+    # caller's triggers before switching.
     #
     # With PUBLISH_DRAFT_RELEASE the release is created as a draft, which fires
     # no `release:` event; `release: published`/`released` then fires from the
@@ -751,12 +728,16 @@ jobs:
     # One forced push for both tags: a tag that exists is moved, never deleted
     # first, so there is no moment when a caller's `@v1` resolves to nothing, and
     # a push that is refused leaves both where they were.
+    #
+    # With the credential release-please created the release tag with, so that one
+    # tag ruleset can leave all of them to the App. Only GITHUB_TOKEN cannot be
+    # let through a ruleset, and it is used when the caller supplied nothing else.
     - name: Tag major and minor versions
       if: ${{ steps.release.outputs.release_created && inputs.TAG_MAJOR_AND_MINOR }}
       env:
         MAJOR: ${{ steps.release.outputs.major }}
         MINOR: ${{ steps.release.outputs.minor }}
-        PUSH_TOKEN: ${{ inputs.TAG_MAJOR_AND_MINOR_AS_APP && (steps.app-token.outputs.token || secrets.GH_PAT) || '' }}
+        PUSH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GH_PAT }}
       run: |
         set -euo pipefail
 

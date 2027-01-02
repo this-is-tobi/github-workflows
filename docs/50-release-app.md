@@ -10,7 +10,6 @@ Create releases using [`release-please`](https://github.com/googleapis/release-p
 | ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | -------------------------------- |
 | ENABLE_PRERELEASE        | boolean | Enable prerelease functionality                                                                                                                                                                  | No       | false                            |
 | TAG_MAJOR_AND_MINOR      | boolean | Tag major and minor versions                                                                                                                                                                     | No       | false                            |
-| TAG_MAJOR_AND_MINOR_AS_APP | boolean | Push those tags with the App credentials, or `GH_PAT`, instead of `GITHUB_TOKEN`. For a repository whose tag ruleset lets only that App move them: see [Protecting the tags](#protecting-the-tags) | No | false |
 | AUTOMERGE_PRERELEASE     | boolean | Automatically merge the prerelease PR                                                                                                                                                            | No       | false                            |
 | AUTOMERGE_RELEASE        | boolean | Automatically merge the release PR                                                                                                                                                               | No       | false                            |
 | AUTOMERGE_METHOD         | string  | How the PR is merged when automerge is enabled: `auto` (queue until required checks pass, needs **Allow auto-merge** on the repo) or `admin` (merge now, bypassing branch protection)            | No       | auto                             |
@@ -360,7 +359,7 @@ Worth knowing:
 
 A tag decides what its users run, and by default every credential with `contents: write` can move one - the `GITHUB_TOKEN` of any job that was granted it included. A [tag ruleset](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) that restricts creations, updates and deletions, with the release App as its only bypass, leaves that to this workflow.
 
-release-please creates the release tag with the App's token, so it passes such a ruleset as it is. The `v<major>` and `v<major>.<minor>` tags are pushed with `GITHUB_TOKEN`, which cannot be a bypass, so they need `TAG_MAJOR_AND_MINOR_AS_APP: true`:
+Nothing has to be switched on for it. Supply the App credentials, and every tag of a release is the App's: the one release-please creates, and `v<major>` and `v<major>.<minor>`:
 
 ```yaml
 jobs:
@@ -372,15 +371,13 @@ jobs:
       pull-requests: write
     with:
       TAG_MAJOR_AND_MINOR: true
-      TAG_MAJOR_AND_MINOR_AS_APP: true
     secrets:
       APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
 ```
 
-- **It is an opt-in because those pushes then trigger workflows.** Under `GITHUB_TOKEN` they start nothing; under the App, a workflow on `push: tags: ["v*"]` runs for `v1` and `v1.2` as well as for `v1.2.3`.
-- **Without the App credentials or `GH_PAT` it fails before releasing anything**, rather than after, with a release out and the tags still on the one before.
-- **Turn the ruleset on after the input**, or the first release in between cannot move its tags.
+- **Every one of those tags triggers workflows.** A workflow on `push: tags: ["v*"]` runs for `v1` and `v1.2` as well as for `v1.2.3`; `["v*.*.*"]` runs for the release alone. Under `GITHUB_TOKEN` none of them starts anything.
+- **`GITHUB_TOKEN` cannot be a bypass.** Without the App credentials such a ruleset refuses the release tag itself, so nothing is released. `GH_PAT` works when its owner is a bypass.
 
 ## Examples
 
