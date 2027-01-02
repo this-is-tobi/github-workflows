@@ -13,7 +13,7 @@ For the publishing half, see [`release-go.yml`](./58-release-go.md).
 | GO_VERSION              | string  | Go version to use. Empty reads it from `go.mod`                                | No       | ""                 |
 | WORKING_DIRECTORY       | string  | Directory holding the module and its GoReleaser configuration                  | No       | "."                |
 | CONFIG                  | string  | Path to the GoReleaser configuration. Empty lets GoReleaser find its own       | No       | ""                 |
-| GORELEASER_VERSION      | string  | GoReleaser version to install                                                  | No       | "~> v2"            |
+| GORELEASER_VERSION      | string  | GoReleaser version to install. One release, moved by a pull request here, and the same as [`release-go.yml`](./58-release-go.md)'s; `"~> v2"` takes the newest at the moment the job runs | No | 2.20.7 |
 | DISTRIBUTION            | string  | GoReleaser distribution (`goreleaser`, `goreleaser-pro`)                       | No       | "goreleaser"       |
 | PACKAGE                 | boolean | Produce the full distribution (archives, checksums) instead of bare binaries   | No       | false              |
 | SINGLE_TARGET           | boolean | Build only for the runner's platform. Rejected with `PACKAGE`                  | No       | false              |
