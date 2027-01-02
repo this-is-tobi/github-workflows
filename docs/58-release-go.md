@@ -18,8 +18,6 @@ This is the publishing half of the Go pipeline. The compiling half is [`build-go
 | ARGS                    | string  | Extra arguments appended to the GoReleaser invocation                       | No       | ""                 |
 | REGISTRY                | string  | Container registry to log into first. Empty skips the login                 | No       | ""                 |
 | ARTIFACT_NAME           | string  | Artifact name for the released `dist`. Empty uploads nothing                | No       | ""                 |
-| CHECKSUMS_FILE          | string  | Name of the checksums file the configuration produces. Only used with `CHECKSUMS_ARTIFACT` | No | "checksums.txt" |
-| CHECKSUMS_ARTIFACT      | string  | Artifact name for the checksums file alone, for [`attest-go.yml`](./33-attest-go.md#attesting-what-was-built). Empty uploads nothing | No | "" |
 | ARTIFACT_RETENTION_DAYS | number  | How long to keep the uploaded artifacts                                     | No       | 7                  |
 | FETCH_DEPTH             | number  | Checkout depth. 0 fetches the whole history, which is what versioning needs | No       | 0                  |
 | RUNS_ON                 | string  | Runner labels as JSON array                                                 | No       | '["ubuntu-26.04"]' |
@@ -49,7 +47,7 @@ This is the publishing half of the Go pipeline. The compiling half is [`build-go
 
 This workflow accepts all three modes described in [`docs/05-authentication.md`](./05-authentication.md), resolved as **App token → `GH_PAT` → `GITHUB_TOKEN`**.
 
-The mode is not cosmetic here. **A GitHub Release created with `GITHUB_TOKEN` cannot fire `release:` triggers**, and the failure is silent: the release appears, its assets are attached, and a downstream job — an attestation, an image build, an announcement — waiting on `on: release: types: [published]` simply never starts. Supply the App credentials if anything is listening.
+The mode is not cosmetic here. **A GitHub Release created with `GITHUB_TOKEN` cannot fire `release:` triggers**, and the failure is silent: the release appears, its assets are attached, and a downstream job — an image build, an announcement — waiting on `on: release: types: [published]` simply never starts. Supply the App credentials if anything is listening.
 
 Supplying exactly one of `APP_CLIENT_ID` / `APP_PRIVATE_KEY` fails the job rather than falling through, because a silent fallback would downgrade authentication without saying so.
 
@@ -106,14 +104,12 @@ What **not** to reach for here is `build-go.yml` with `PACKAGE: true` feeding `R
 
 ## Attesting what was released
 
-This workflow has no built-in attestation path — it never declares a nested call requesting `id-token`/`attestations`, so a caller that only wants binaries published never needs to grant them. SLSA provenance, an SBOM and cosign signing are entirely [`attest-go.yml`](./33-attest-go.md)'s responsibility, composed as a second job. `CHECKSUMS_ARTIFACT`, the same name on both sides, is what ties it to this build: it attests the checksums file this job wrote, and refuses a release that holds anything else ([why](./33-attest-go.md#attesting-what-was-built)).
+This workflow has no built-in attestation path — it never declares a nested call requesting `id-token`/`attestations`, so a caller that only wants binaries published never needs to grant them. SLSA provenance, an SBOM and cosign signing are entirely [`attest-go.yml`](./33-attest-go.md)'s responsibility, composed as a second job. This job uploads the checksums file GoReleaser wrote to `dist` as an artifact named after the tag, and that is what ties the two together, with nothing to set: attest-go attests that file, and refuses a release that holds anything else ([why](./33-attest-go.md#attesting-what-was-built)).
 
 ```yaml
 binaries:
   uses: this-is-tobi/github-workflows/.github/workflows/release-go.yml@v0
-  # ... as above, and:
-  with:
-    CHECKSUMS_ARTIFACT: checksums
+  # ... as above
 
 attest:
   uses: this-is-tobi/github-workflows/.github/workflows/attest-go.yml@v0
@@ -126,7 +122,6 @@ attest:
     attestations: write
   with:
     TAG: ${{ needs.release.outputs.tag-name }}
-    CHECKSUMS_ARTIFACT: checksums
     PROVENANCE: true
     SBOM: true
 ```
@@ -149,7 +144,7 @@ Worth knowing:
 - **Do not set `release.replace_existing_draft`.** It deletes the draft with the same name before creating one — release-please's draft, notes included.
 - **The App credentials go to whichever job publishes.** A release published with `GITHUB_TOKEN` fires no `release:` trigger; when attest-go publishes, it is the one that needs them.
 - **Set `release.preflight.fail_on_error: true` with `use_existing_draft`.** With it, GoReleaser looks for a draft and for nothing else, so a run against a release that is already published finds none and creates a second release, a draft, for the same tag. The preflight check stops that before anything is built when the published release is immutable, and only warns unless told to fail; a published release that is not immutable passes it, so do not re-run this job once the release is out. Without `use_existing_draft`, GoReleaser refuses an immutable release by itself (`release … already exists and is immutable, it cannot be updated`).
-- **Set `release.replace_existing_artifacts: true` to be able to run it again.** An attempt that stopped halfway leaves its files on the draft, and by default the next one fails on the first of them. Files of two builds cannot end up mixed: every one is replaced, and attest-go's `CHECKSUMS_ARTIFACT` refuses a release that holds anything else.
+- **Set `release.replace_existing_artifacts: true` to be able to run it again.** An attempt that stopped halfway leaves its files on the draft, and by default the next one fails on the first of them. Files of two builds cannot end up mixed: every one is replaced, and attest-go refuses a release that holds anything else.
 
 ## Notes
 

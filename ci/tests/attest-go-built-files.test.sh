@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-# attest-go.yml with CHECKSUMS_ARTIFACT: the checksums file comes from the job
-# that built the files rather than from the release, and the release is held to
-# it - every asset, before anything is published.
+# attest-go.yml and release-go.yml together: the checksums file comes from the
+# job that built the files and never from the release, with nothing for a caller
+# to name, and the release is held to it - every asset, before anything is
+# published.
 
 # shellcheck source=ci/tests/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 WORKFLOW="$WORKFLOWS_DIR/attest-go.yml"
+NAME=$(extract_run attest-go.yml attest "Name the artifact of the build")
 READ=$(extract_run attest-go.yml attest "Check the checksums file of the build")
 HOLDS=$(extract_run attest-go.yml attest "Check the release holds what was built")
+FIND=$(extract_run release-go.yml release "Find the checksums file")
+
+output() { # name, as the step that ran last wrote it
+  sed -n "s/^$1=//p" "$GITHUB_OUTPUT"
+}
 
 step_names() {
   yq '.jobs.attest.steps[].name' "$WORKFLOW"
@@ -29,14 +36,16 @@ sha() { # file
 # What the job holds once every step before the check has run: the build's
 # checksums file, and the two files this workflow made and attached itself.
 built() {
-  mkdir -p "$SANDBOX/work/release-assets"
+  export RUNNER_TEMP="$SANDBOX/temp"
+  SUMS="$RUNNER_TEMP/built"
+  mkdir -p "$SANDBOX/work" "$SUMS"
   cd "$SANDBOX/work" || exit 1
 
   printf 'linux archive' >linux.tar.gz
   printf 'darwin archive' >darwin.tar.gz
   LINUX=$(sha linux.tar.gz)
   DARWIN=$(sha darwin.tar.gz)
-  printf '%s  %s\n' "$LINUX" app_linux.tar.gz "$DARWIN" app_darwin.tar.gz >release-assets/checksums.txt
+  printf '%s  %s\n' "$LINUX" app_linux.tar.gz "$DARWIN" app_darwin.tar.gz >"$SUMS/checksums.txt"
   printf 'bundle' >checksums.txt.cosign.bundle
   printf 'sbom' >sbom.spdx.json
 
@@ -44,7 +53,7 @@ built() {
   export GH_REPO="my-org/my-repo"
   export TAG="v1.2.3"
   export CHECKSUMS_FILE="checksums.txt"
-  export CHECKSUMS_ARTIFACT="checksums"
+  export ARTIFACT="checksums-v1.2.3"
   export SIGN="true"
   export SBOM="true"
 }
@@ -55,7 +64,7 @@ released() {
   STUB_GH_RELEASE_VIEW_JSON=$(jq -cn \
     --arg linux "$LINUX" \
     --arg darwin "$DARWIN" \
-    --arg sums "$(sha release-assets/checksums.txt)" \
+    --arg sums "$(sha "$SUMS/checksums.txt")" \
     --arg bundle "$(sha checksums.txt.cosign.bundle)" \
     --arg sbom "$(sha sbom.spdx.json)" \
     "{assets: [
@@ -174,7 +183,7 @@ test_holds_refuses_an_asset_github_states_no_digest_for() {
 
 test_holds_reads_a_checksums_file_written_in_binary_mode() {
   built
-  printf '%s *%s\n' "$LINUX" app_linux.tar.gz "$DARWIN" app_darwin.tar.gz >release-assets/checksums.txt
+  printf '%s *%s\n' "$LINUX" app_linux.tar.gz "$DARWIN" app_darwin.tar.gz >"$SUMS/checksums.txt"
   released
 
   run_block "$HOLDS"
@@ -257,37 +266,87 @@ test_holds_runs_between_the_last_upload_and_the_publication() {
   done
 
   condition=$(step_field "Check the release holds what was built" .if)
-  if [ "$condition" != "\${{ inputs.CHECKSUMS_ARTIFACT != '' }}" ]; then
-    printf 'FAIL: the check must run exactly when CHECKSUMS_ARTIFACT is set; got %q\n' "$condition" >&2
+  if [ "$condition" != "null" ]; then
+    printf 'FAIL: every release is held to its build; got the condition %q\n' "$condition" >&2
     return 1
   fi
 }
 
 # --- Check the checksums file of the build ---------------------------------
 
-test_read_accepts_the_build_s_checksums_file() {
+test_read_names_the_build_s_checksums_file() {
   built
 
   run_block "$READ"
 
   assert_status 0
+  [ "$(output file)" = "checksums.txt" ] || {
+    printf 'FAIL: unexpected file %q\n' "$(output file)" >&2
+    exit 1
+  }
 }
 
-test_read_refuses_an_artifact_without_the_file() {
+# GoReleaser's own default holds the version, so no caller could name it once.
+test_read_takes_whatever_name_the_build_gave_it() {
   built
-  export CHECKSUMS_FILE="app_checksums.txt"
+  mv "$SUMS/checksums.txt" "$SUMS/app_1.2.3_checksums.txt"
+
+  run_block "$READ"
+
+  assert_status 0
+  [ "$(output file)" = "app_1.2.3_checksums.txt" ] || {
+    printf 'FAIL: unexpected file %q\n' "$(output file)" >&2
+    exit 1
+  }
+}
+
+test_read_refuses_an_artifact_of_several_files() {
+  built
+  cp "$SUMS/checksums.txt" "$SUMS/other.txt"
 
   run_block "$READ"
 
   assert_status 1
-  assert_output_contains "app_checksums.txt"
-  assert_output_contains "CHECKSUMS_ARTIFACT"
+  assert_output_contains "checksums-v1.2.3"
+  assert_output_contains "other.txt"
+}
+
+test_read_refuses_an_empty_artifact() {
+  built
+  rm "$SUMS/checksums.txt"
+
+  run_block "$READ"
+
+  assert_status 1
+  assert_output_contains "checksums-v1.2.3"
+}
+
+test_read_refuses_a_directory_in_the_place_of_the_file() {
+  built
+  rm "$SUMS/checksums.txt"
+  mkdir "$SUMS/dist"
+  printf 'x' >"$SUMS/dist/checksums.txt"
+
+  run_block "$READ"
+
+  assert_status 1
+  assert_output_contains "must hold one file"
+}
+
+# It becomes an argument of cosign and gh, and the name of a release asset.
+test_read_refuses_a_name_that_reads_as_an_option() {
+  built
+  mv "$SUMS/checksums.txt" "$SUMS/--clobber"
+
+  run_block "$READ"
+
+  assert_status 1
 }
 
 # GitHub states sha256 and nothing else, so no other algorithm can be compared.
 test_read_refuses_checksums_that_are_not_sha256() {
   built
-  printf '%s  app_linux.tar.gz\n' "$(sha512sum linux.tar.gz | cut -d' ' -f1)" >release-assets/checksums.txt
+  printf '%s  app_linux.tar.gz\n' "$(sha512sum linux.tar.gz | cut -d' ' -f1)" >"$SUMS/checksums.txt"
 
   run_block "$READ"
 
@@ -297,7 +356,7 @@ test_read_refuses_checksums_that_are_not_sha256() {
 
 test_read_refuses_an_empty_checksums_file() {
   built
-  : >release-assets/checksums.txt
+  : >"$SUMS/checksums.txt"
 
   run_block "$READ"
 
@@ -306,49 +365,140 @@ test_read_refuses_an_empty_checksums_file() {
 
 # --- Where the checksums file comes from -----------------------------------
 
-# One source or the other, never the release's copy on top of the build's.
-test_exactly_one_source_is_read() {
-  local release artifact
-  release=$(step_field "Download the checksums file" .if)
-  artifact=$(step_field "Download the checksums file of the build" .if)
-
-  if [ "$release" != "\${{ inputs.CHECKSUMS_ARTIFACT == '' }}" ] ||
-     [ "$artifact" != "\${{ inputs.CHECKSUMS_ARTIFACT != '' }}" ]; then
-    printf 'FAIL: unexpected conditions: release %q, artifact %q\n' "$release" "$artifact" >&2
+# Read back from the release, the list is whatever the release holds by then.
+test_nothing_is_read_back_from_the_release() {
+  if grep -q 'release download' "$WORKFLOW"; then
+    printf 'FAIL: attest-go.yml downloads from the release it attests\n' >&2
     return 1
   fi
 }
 
 # No run id and no token: another run's artifact is out of reach, which is what
-# makes this copy the build's own.
-test_the_artifact_is_read_from_this_run_alone() {
-  local with
-  with=$(step_field "Download the checksums file of the build" '.with | keys | join(",")')
-  if [ "$with" != "name,path" ]; then
-    printf 'FAIL: expected only a name and a path, got %q\n' "$with" >&2
+# makes this copy the build's own. A name and not a pattern, which would succeed
+# on nothing, and nothing that would let the run go on without the file.
+test_the_artifact_is_read_from_this_run_alone_and_has_to_be_there() {
+  local step with name carry_on
+  step="Download the checksums file of the build"
+  with=$(step_field "$step" '.with | keys | join(",")')
+  name=$(step_field "$step" .with.name)
+  carry_on=$(step_field "$step" '."continue-on-error"')
+  if [ "$with" != "name,path" ] || [ "$name" != "\${{ steps.artifact.outputs.name }}" ]; then
+    printf 'FAIL: expected only the name and a path, got %q (%q)\n' "$with" "$name" >&2
+    return 1
+  fi
+  if [ "$carry_on" != "null" ] || [ "$(step_field "$step" .if)" != "null" ]; then
+    printf 'FAIL: the run must not go on without the file\n' >&2
+    return 1
+  fi
+}
+
+test_provenance_waits_for_the_checksums_file_and_for_nothing_else() {
+  local condition
+  condition=$(step_field "Attest build provenance" .if)
+  if [ "$condition" != "\${{ !cancelled() && inputs.PROVENANCE && steps.built.outcome == 'success' }}" ]; then
+    printf 'FAIL: unexpected condition %q\n' "$condition" >&2
     return 1
   fi
 }
 
 # --- release-go.yml, the other end -----------------------------------------
 
-test_release_go_uploads_the_checksums_file_and_fails_without_one() {
-  local step condition missing path
+# GoReleaser's own record of a build, cut to the fields that are read.
+goreleaser_wrote() { # tag, checksums file...
+  local tag=$1
+  shift
+  mkdir -p "$SANDBOX/module/dist"
+  cd "$SANDBOX" || exit 1
+  export WORKING_DIRECTORY="module"
+  jq -cn --arg tag "$tag" '{project_name: "app", tag: $tag, version: "1.2.3"}' >module/dist/metadata.json
+  jq -cn '[{name: "app_linux.tar.gz", path: "dist/app_linux.tar.gz", type: "Archive"}]
+    + [$ARGS.positional[] | {name: ., path: ("dist/" + .), type: "Checksum"}]' \
+    --args "$@" >module/dist/artifacts.json
+}
+
+test_find_names_the_file_goreleaser_wrote() {
+  goreleaser_wrote v1.2.3 app_1.2.3_checksums.txt
+
+  run_block "$FIND"
+
+  assert_status 0
+  if [ "$(output path)" != "module/dist/app_1.2.3_checksums.txt" ] || [ "$(output name)" != "checksums-v1.2.3" ]; then
+    printf 'FAIL: unexpected outputs:\n%s\n' "$(cat "$GITHUB_OUTPUT")" >&2
+    exit 1
+  fi
+}
+
+# Nothing to hand over is attest-go's to refuse. The release is out by now, and a
+# caller that attests nothing has done nothing wrong.
+test_find_lets_a_build_without_one_checksums_file_pass() {
+  goreleaser_wrote v1.2.3
+  run_block "$FIND"
+  assert_status 0
+  assert_output_contains "::notice::"
+  [ -z "$(output name)" ] || exit 1
+
+  goreleaser_wrote v1.2.3 app_linux.tar.gz.sha256 app_darwin.tar.gz.sha256
+  run_block "$FIND"
+  assert_status 0
+  assert_output_contains "::notice::"
+  [ -z "$(output name)" ] || exit 1
+
+  rm -r "$SANDBOX/module/dist"
+  run_block "$FIND"
+  assert_status 0
+  assert_output_contains "::notice::"
+  [ -z "$(output name)" ] || exit 1
+}
+
+# The release is out when these run, so neither may turn its job red. The other
+# end is the one that has to stop.
+test_handing_the_file_over_never_fails_the_release() {
+  local name carry_on
+  for name in "Find the checksums file" "Upload the checksums file"; do
+    carry_on=$(yq -r ".jobs.release.steps[] | select(.name == \"$name\") | .\"continue-on-error\"" "$WORKFLOWS_DIR/release-go.yml")
+    if [ "$carry_on" != "true" ]; then
+      printf 'FAIL: %q fails a release that is out\n' "$name" >&2
+      return 1
+    fi
+  done
+}
+
+# The one thing the two workflows have to agree on, for every shape of tag.
+test_both_ends_give_the_artifact_the_same_name() {
+  local tag here there
+  for tag in v1.2.3 v1.2.3-rc.1 1.2.3+build.5 plugins/pg/v1.2.3 cli-v1.2.3 'odd"tag|v1'; do
+    goreleaser_wrote "$tag" checksums.txt
+    : >"$GITHUB_OUTPUT"
+    run_block "$FIND"
+    assert_status 0
+    there=$(output name)
+
+    : >"$GITHUB_OUTPUT"
+    TAG="$tag" run_block "$NAME"
+    assert_status 0
+    here=$(output name)
+
+    if [ -z "$here" ] || [ "$here" != "$there" ] || [[ ! "$here" =~ ^checksums-[A-Za-z0-9._+-]+$ ]]; then
+      printf 'FAIL: %q is %q in attest-go and %q in release-go\n' "$tag" "$here" "$there" >&2
+      exit 1
+    fi
+  done
+}
+
+test_release_go_uploads_what_it_found() {
+  local step condition missing path name
   step='.jobs.release.steps[] | select(.name == "Upload the checksums file")'
   condition=$(yq -r "$step | .if" "$WORKFLOWS_DIR/release-go.yml")
   missing=$(yq -r "$step | .with.\"if-no-files-found\"" "$WORKFLOWS_DIR/release-go.yml")
   path=$(yq -r "$step | .with.path" "$WORKFLOWS_DIR/release-go.yml")
+  name=$(yq -r "$step | .with.name" "$WORKFLOWS_DIR/release-go.yml")
 
-  if [ "$condition" != "\${{ inputs.CHECKSUMS_ARTIFACT != '' }}" ]; then
-    printf 'FAIL: unexpected condition %q\n' "$condition" >&2
+  if [ "$condition" != "\${{ steps.checksums.outputs.name != '' }}" ] || [ "$missing" != "error" ]; then
+    printf 'FAIL: unexpected condition %q, or a missing file is let through (%q)\n' "$condition" "$missing" >&2
     return 1
   fi
-  if [ "$missing" != "error" ]; then
-    printf 'FAIL: a missing checksums file must fail the build job, got %q\n' "$missing" >&2
-    return 1
-  fi
-  if [ "$path" != "\${{ format('{0}/dist/{1}', inputs.WORKING_DIRECTORY, inputs.CHECKSUMS_FILE) }}" ]; then
-    printf 'FAIL: unexpected path %q\n' "$path" >&2
+  if [ "$path" != "\${{ steps.checksums.outputs.path }}" ] || [ "$name" != "\${{ steps.checksums.outputs.name }}" ]; then
+    printf 'FAIL: unexpected path %q or name %q\n' "$path" "$name" >&2
     return 1
   fi
 }
