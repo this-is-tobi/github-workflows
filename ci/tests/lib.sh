@@ -245,6 +245,10 @@ case "$args" in
       printf '%s' "${STUB_GH_COMPARE_JSON:-{\"status\":\"identical\",\"ahead_by\":0,\"behind_by\":0\}}" | apply_filter
     fi
     ;;
+  # Every release of a repository, drafts included.
+  "api repos/"*"/releases?"*)
+    printf '%s' "${STUB_GH_RELEASES_JSON:-[]}" | apply_filter
+    ;;
   "api repos/"*)
     printf '%s' "${STUB_GH_REPO_JSON:-{\"allow_auto_merge\":true\}}" | apply_filter
     ;;

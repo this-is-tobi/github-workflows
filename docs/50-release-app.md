@@ -237,6 +237,8 @@ Recovery is the [upstream procedure](https://github.com/googleapis/release-pleas
 > Keyed on the commit being built, not on "is any merged pull request still labelled pending": the label is exactly what goes missing in the failure above, and a concurrent run's merge would make a label scan flap. A release pull request whose merge commit **is** this run's commit is unambiguous under rebase, squash and merge-commit alike.
 
 > A run on a release commit that an earlier run already released - a re-run, or a manual dispatch of the caller's CD on that commit - passes: release-please finds the release in place and creates nothing, and the merged release pull request carries `autorelease: tagged`, which is only ever set once the release exists. A pull request left `pending` or unlabelled still fails.
+>
+> One case of it fails too: a re-run while that release is still a draft. Every job gated on `release-created` skips then, and the run would be green over a release nobody can see. The error names the draft and the ways on. A manual dispatch passes, since that is how a caller finishes a draft.
 
 > Runs under `!cancelled()`, so it also reports on a run where release-please crashed and set no outputs at all — the most likely way to get here, and where a raw API validation error is otherwise the only clue.
 
@@ -347,7 +349,8 @@ Worth knowing:
 - **Leave it off when a later job attaches assets.** It publishes at the end of this job, before a `needs:` job such as [`release-go.yml`](./58-release-go.md#immutable-releases) or [`attest-go.yml`](./33-attest-go.md#immutable-releases) runs; the last of them publishes instead.
 - **The step is idempotent.** An already-published release is left untouched, so the step is safe to re-run.
 - **`release:` events fire later.** A draft fires nothing; `release: published`/`released` comes from the publish step, once the assets are attached. Check the triggers of any workflow that reacts to your releases.
-- **A mid-run failure leaves a draft**, which you can publish with `gh release edit <tag> --draft=false` or by re-running. That is exactly what this setup buys you: without it, on a repository with immutable releases, a failed asset upload leaves a published, incomplete release that is **unrecoverable** — the tag name stays burned even after deleting the release.
+- **If release-please itself fails between two releases, its next attempt creates the first ones again.** GitHub accepts several drafts for one tag, where a published release would be recognised. Delete the empty duplicate before going on.
+- **A mid-run failure leaves a draft**, which you can publish with `gh release edit <tag> --draft=false` or by re-running the failed jobs. That is exactly what this setup buys you: without it, on a repository with immutable releases, a failed asset upload leaves a published, incomplete release that is **unrecoverable** — the tag name stays burned even after deleting the release.
 - **The floating `v<major>`/`v<major>.<minor>` tags from `TAG_MAJOR_AND_MINOR` are unaffected.** Immutability locks only tags carrying a published release, and release-please only ever creates releases on `v<major>.<minor>.<patch>`.
 
 > [!NOTE]
