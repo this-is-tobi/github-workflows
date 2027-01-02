@@ -10,14 +10,20 @@ name: Attest Go release
 # published here, last: PUBLISH_DRAFT_RELEASE. Without immutable releases
 # either order works, and GoReleaser publishing the release is fine.
 #
-# Reads the release back through the GitHub API rather than reusing
-# release-go.yml's local `dist/` - the same reason attest-docker.yml takes a
-# DIGEST instead of a locally-built image: an attestation is only honest about
-# what it names, and what a downstream user actually downloads is the
-# published release asset, not a same-run copy of it. `gh release download`
-# also means this workflow needs no coordination with release-go.yml beyond a
-# `needs:` ordering and the tag - no ARTIFACT_NAME to keep in sync on both
-# sides.
+# An attestation says "this pipeline built that file", so it is only as good
+# as the list of files it is given. CHECKSUMS_ARTIFACT is where that list
+# should come from: an artifact of this same run, uploaded by the job that
+# built the files, which nothing outside the run can write to. What a
+# downstream user downloads is the release asset though, so the release is then
+# held to the list - every asset's digest, as GitHub states it, before anything
+# is published - and a file that was added or replaced in between stops the run.
+#
+# Without CHECKSUMS_ARTIFACT the list is read back from the release through the
+# GitHub API. That asks for no coordination with the build beyond a `needs:`
+# ordering and the tag, and it attests whatever the release holds by then: a
+# credential that can write to the repository's releases can replace an archive
+# and the checksums file together between the upload and this job, and have both
+# attested as built here.
 #
 # Every capability below is anchored to GoReleaser's own checksums file
 # (CHECKSUMS_FILE) rather than to the individual archives, packages and
@@ -94,6 +100,17 @@ on:
         required: false
         type: string
         default: checksums.txt
+      CHECKSUMS_ARTIFACT:
+        description: >-
+          Name of an artifact of this same run that holds CHECKSUMS_FILE as the
+          build wrote it - release-go.yml's input of the same name uploads one.
+          That copy is then what is signed and attested, and the run fails
+          before publishing if the release holds anything else than the files it
+          lists, with their digests, and what this workflow attached itself.
+          Needs sha256 checksums. Empty reads the file back from the release
+        required: false
+        type: string
+        default: ""
       PROVENANCE:
         description: >-
           Generate GitHub's standard SLSA build provenance attestation,
@@ -223,21 +240,22 @@ jobs:
         STATE="$(gh release view "$TAG" --json isDraft,isImmutable --jq '"\(.isDraft) \(.isImmutable)"')"
 
         if [ "$STATE" = "false true" ]; then
-          echo "::error::Release '$TAG' is already published and immutable, so it takes no more assets: the SBOM and the signature bundle cannot be attached. The release has to reach this workflow as a draft - GoReleaser with 'release.draft: true' (and 'release.use_existing_draft: true' when release-please created it) - and be published here with PUBLISH_DRAFT_RELEASE. See docs/33-attest-go.md#immutable-releases."
+          echo "::error::Release '$TAG' is already published and immutable, so it takes no more assets: the SBOM and the signature bundle cannot be attached. If it carries both, an earlier attempt of this job finished it and nothing is left to do. Otherwise the release has to reach this workflow as a draft - GoReleaser with 'release.draft: true' (and 'release.use_existing_draft: true' when release-please created it) - and be published here with PUBLISH_DRAFT_RELEASE. See docs/33-attest-go.md#immutable-releases."
           exit 1
         fi
 
         echo "Release '$TAG' takes assets (isDraft isImmutable: $STATE)"
 
-    # Only for SBOM, and deliberately before the checksums file is
-    # downloaded below: actions/checkout's default clean step removes
-    # untracked files from the workspace, which would delete an
-    # already-downloaded release-assets/ if this ran after it.
+    # Only for SBOM. `refs/tags/` in full, because checkout takes a branch over a
+    # tag of the same name, and a branch is easier to push than a tag is to
+    # move. In a directory of its own, so that no file of the repository, a link
+    # included, stands where this job keeps the ones it signs and compares.
     - name: Checks-out repository
       if: ${{ inputs.SBOM }}
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
-        ref: ${{ inputs.TAG }}
+        ref: refs/tags/${{ inputs.TAG }}
+        path: source
         persist-credentials: false
 
     # Every capability reads this file (as the subject list, or as the blob to
@@ -250,6 +268,7 @@ jobs:
     # auto-detection (reading the git remote) already knows where it is; a
     # SIGN/PROVENANCE-only run here never checks anything out at all.
     - name: Download the checksums file
+      if: ${{ inputs.CHECKSUMS_ARTIFACT == '' }}
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
@@ -263,6 +282,36 @@ jobs:
 
         if [ ! -f "release-assets/$CHECKSUMS_FILE" ]; then
           echo "::error::'$CHECKSUMS_FILE' is not an asset of release '$TAG'. Confirm CHECKSUMS_FILE names the file GoReleaser's 'checksum' block produced (default 'checksums.txt')."
+          exit 1
+        fi
+
+    # A name and nothing else: with a `run-id` and a token this action reads
+    # other runs too, and an artifact of this one is the whole point.
+    - name: Download the checksums file of the build
+      if: ${{ inputs.CHECKSUMS_ARTIFACT != '' }}
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: ${{ inputs.CHECKSUMS_ARTIFACT }}
+        path: release-assets
+
+    # Before cosign writes to the public transparency log: both mistakes would
+    # otherwise surface after it, as a signature over the wrong file or as a
+    # release that matches none of its checksums.
+    - name: Check the checksums file of the build
+      if: ${{ inputs.CHECKSUMS_ARTIFACT != '' }}
+      env:
+        CHECKSUMS_ARTIFACT: ${{ inputs.CHECKSUMS_ARTIFACT }}
+        CHECKSUMS_FILE: ${{ inputs.CHECKSUMS_FILE }}
+      run: |
+        set -euo pipefail
+
+        if [ ! -s "release-assets/$CHECKSUMS_FILE" ]; then
+          echo "::error::The artifact '$CHECKSUMS_ARTIFACT' holds no '$CHECKSUMS_FILE', or an empty one. CHECKSUMS_ARTIFACT must name an artifact with the build's checksums file at its root, and CHECKSUMS_FILE that file."
+          exit 1
+        fi
+
+        if grep -qvE '^[0-9a-f]{64} [ *].' "release-assets/$CHECKSUMS_FILE"; then
+          echo "::error::'$CHECKSUMS_FILE' has a line that is not a sha256 checksum and a file name. CHECKSUMS_ARTIFACT compares the release with it, and sha256 is the digest GitHub states for a release asset."
           exit 1
         fi
 
@@ -294,7 +343,10 @@ jobs:
       if: ${{ inputs.SBOM }}
       uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
       with:
-        path: ${{ inputs.WORKING_DIRECTORY }}
+        path: source/${{ inputs.WORKING_DIRECTORY }}
+        # syft looks for its configuration where it is started, which is not
+        # where the source is.
+        config: ${{ hashFiles('source/.syft.yaml') != '' && 'source/.syft.yaml' || '' }}
         format: spdx-json
         output-file: sbom.spdx.json
         # Both default true and neither wanted: this is attested and uploaded
@@ -344,6 +396,49 @@ jobs:
         # no meaning for a file subject - there is no registry for it to
         # duplicate a record from or into.
 
+    # The release against what this run built and attached, as two lists that
+    # have to be the same: a file missing, replaced or added is a line in one and
+    # not in the other. The digests are GitHub's own, so nothing is downloaded
+    # again, and an upload that never finished has none and matches nothing.
+    #
+    # After every upload, so it covers them all, and before the step that mints
+    # the credential to publish. An asset replaced once the release is published
+    # is what immutable releases are for.
+    - name: Check the release holds what was built
+      if: ${{ inputs.CHECKSUMS_ARTIFACT != '' }}
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        TAG: ${{ inputs.TAG }}
+        CHECKSUMS_FILE: ${{ inputs.CHECKSUMS_FILE }}
+        SIGN: ${{ inputs.SIGN }}
+        SBOM: ${{ inputs.SBOM }}
+      run: |
+        set -euo pipefail
+
+        LISTS=$(mktemp -d)
+
+        {
+          cat "release-assets/$CHECKSUMS_FILE"
+          (cd release-assets && sha256sum "$CHECKSUMS_FILE")
+          if [ "$SIGN" = "true" ]; then sha256sum "$CHECKSUMS_FILE.cosign.bundle"; fi
+          if [ "$SBOM" = "true" ]; then sha256sum sbom.spdx.json; fi
+        } | sed -E 's/^([0-9a-f]{64}) [ *]/sha256:\1  /' | LC_ALL=C sort >"$LISTS/built"
+
+        gh release view "$TAG" --json assets \
+          --jq '.assets[] | "\(.digest)  \(.name)"' | LC_ALL=C sort >"$LISTS/released"
+
+        if ! cmp -s "$LISTS/built" "$LISTS/released"; then
+          echo "::error::Release '$TAG' does not hold what this run built, so it is not published. The files are listed below. A file this run did not make has to go through the build's checksums ('checksum.extra_files' for GoReleaser); a file that was replaced has to be explained first."
+          echo "Built by this run, and not on the release:"
+          LC_ALL=C comm -23 "$LISTS/built" "$LISTS/released"
+          echo "On the release, and not built by this run:"
+          LC_ALL=C comm -13 "$LISTS/built" "$LISTS/released"
+          exit 1
+        fi
+
+        echo "Release '$TAG' holds what this run built: $(wc -l <"$LISTS/built" | tr -d ' ') files"
+
     # Minted so that publishing the release fires `release:` triggers, which a
     # release published with GITHUB_TOKEN never does. Only for that one step:
     # every other call here keeps the job's own token. Scoped to this repository
@@ -365,7 +460,12 @@ jobs:
     #
     # Idempotent: an already-published release is left alone. `gh` resolves a
     # draft by tag name even though the REST "release by tag" endpoint only
-    # returns published releases. Same shape as release-app.yml's step.
+    # returns published releases.
+    #
+    # Through the API rather than `gh release edit`, which has no word for
+    # `legacy`: by default GitHub makes a release the latest when it is
+    # published, so a draft finished after a newer release shipped would take
+    # its place. `legacy` leaves that to their dates and versions.
     - name: Publish draft release
       if: ${{ inputs.PUBLISH_DRAFT_RELEASE }}
       env:
@@ -380,7 +480,8 @@ jobs:
         # failing `gh` would read as an empty string, take the "already
         # published" branch and pass the step green while the release stays an
         # unpublished draft.
-        IS_DRAFT="$(gh release view "$TAG" --json isDraft --jq '.isDraft')"
+        STATE="$(gh release view "$TAG" --json isDraft,databaseId --jq '"\(.isDraft) \(.databaseId)"')"
+        read -r IS_DRAFT RELEASE_ID <<<"$STATE"
 
         if [ "$IS_DRAFT" != "true" ]; then
           echo "Release '$TAG' is already published, nothing to do"
@@ -388,4 +489,5 @@ jobs:
         fi
 
         echo "Publishing draft release '$TAG'"
-        gh release edit "$TAG" --draft=false
+        gh api "repos/$GH_REPO/releases/$RELEASE_ID" --method PATCH \
+          -F draft=false -f make_latest=legacy --silent

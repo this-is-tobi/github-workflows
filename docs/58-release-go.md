@@ -18,7 +18,9 @@ This is the publishing half of the Go pipeline. The compiling half is [`build-go
 | ARGS                    | string  | Extra arguments appended to the GoReleaser invocation                       | No       | ""                 |
 | REGISTRY                | string  | Container registry to log into first. Empty skips the login                 | No       | ""                 |
 | ARTIFACT_NAME           | string  | Artifact name for the released `dist`. Empty uploads nothing                | No       | ""                 |
-| ARTIFACT_RETENTION_DAYS | number  | How long to keep the uploaded artifact                                      | No       | 7                  |
+| CHECKSUMS_FILE          | string  | Name of the checksums file the configuration produces. Only used with `CHECKSUMS_ARTIFACT` | No | "checksums.txt" |
+| CHECKSUMS_ARTIFACT      | string  | Artifact name for the checksums file alone, for [`attest-go.yml`](./33-attest-go.md#attesting-what-was-built). Empty uploads nothing | No | "" |
+| ARTIFACT_RETENTION_DAYS | number  | How long to keep the uploaded artifacts                                     | No       | 7                  |
 | FETCH_DEPTH             | number  | Checkout depth. 0 fetches the whole history, which is what versioning needs | No       | 0                  |
 | RUNS_ON                 | string  | Runner labels as JSON array                                                 | No       | '["ubuntu-26.04"]' |
 
@@ -104,9 +106,15 @@ What **not** to reach for here is `build-go.yml` with `PACKAGE: true` feeding `R
 
 ## Attesting what was released
 
-This workflow has no built-in attestation path — it never declares a nested call requesting `id-token`/`attestations`, so a caller that only wants binaries published never needs to grant them. SLSA provenance, an SBOM and cosign signing are entirely [`attest-go.yml`](./33-attest-go.md)'s responsibility, composed as a second job that reads the release this workflow just published back through the GitHub API rather than through any output of this one:
+This workflow has no built-in attestation path — it never declares a nested call requesting `id-token`/`attestations`, so a caller that only wants binaries published never needs to grant them. SLSA provenance, an SBOM and cosign signing are entirely [`attest-go.yml`](./33-attest-go.md)'s responsibility, composed as a second job. `CHECKSUMS_ARTIFACT`, the same name on both sides, is what ties it to this build: it attests the checksums file this job wrote, and refuses a release that holds anything else ([why](./33-attest-go.md#attesting-what-was-built)).
 
 ```yaml
+binaries:
+  uses: this-is-tobi/github-workflows/.github/workflows/release-go.yml@v0
+  # ... as above, and:
+  with:
+    CHECKSUMS_ARTIFACT: checksums
+
 attest:
   uses: this-is-tobi/github-workflows/.github/workflows/attest-go.yml@v0
   needs:
@@ -118,6 +126,7 @@ attest:
     attestations: write
   with:
     TAG: ${{ needs.release.outputs.tag-name }}
+    CHECKSUMS_ARTIFACT: checksums
     PROVENANCE: true
     SBOM: true
 ```
@@ -139,7 +148,8 @@ Worth knowing:
 - **`use_existing_draft` matches the draft by name, not by tag.** `release.name_template` has to render the name release-please gave the release — the bare tag, `{{ .Tag }}`, for a single package. Without `use_existing_draft`, GoReleaser looks the tag up through the endpoint that only returns published releases, misses the draft and tries to create another release for the same tag.
 - **Do not set `release.replace_existing_draft`.** It deletes the draft with the same name before creating one — release-please's draft, notes included.
 - **The App credentials go to whichever job publishes.** A release published with `GITHUB_TOKEN` fires no `release:` trigger; when attest-go publishes, it is the one that needs them.
-- **An already-published immutable release fails cleanly.** GoReleaser refuses it before uploading anything (`release … already exists and is immutable, it cannot be updated`). Its preflight check notices it before the build, but only warns unless `release.preflight.fail_on_error: true` is set.
+- **Set `release.preflight.fail_on_error: true` with `use_existing_draft`.** With it, GoReleaser looks for a draft and for nothing else, so a run against a release that is already published finds none and creates a second release, a draft, for the same tag. The preflight check stops that before anything is built when the published release is immutable, and only warns unless told to fail; a published release that is not immutable passes it, so do not re-run this job once the release is out. Without `use_existing_draft`, GoReleaser refuses an immutable release by itself (`release … already exists and is immutable, it cannot be updated`).
+- **Set `release.replace_existing_artifacts: true` to be able to run it again.** An attempt that stopped halfway leaves its files on the draft, and by default the next one fails on the first of them. Files of two builds cannot end up mixed: every one is replaced, and attest-go's `CHECKSUMS_ARTIFACT` refuses a release that holds anything else.
 
 ## Notes
 
