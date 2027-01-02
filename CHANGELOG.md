@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.51.0](https://github.com/this-is-tobi/github-workflows/compare/v0.50.0...v0.51.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **attest-go:** attest-go.yml has no CHECKSUMS_FILE input any more, and has to run in the same run as release-go.yml. A build of your own uploads its checksums file as an artifact named `checksums-<tag>`: see docs/33-attest-go.md.
+
+### Features
+
+* **attest-go:** a release is attested and published only as it was built ([4272e91](https://github.com/this-is-tobi/github-workflows/commit/4272e917ede58808f6441e63b45f95111d98122a))
+* **attest-go:** a release is held to its own build with nothing to configure ([2273799](https://github.com/this-is-tobi/github-workflows/commit/227379911621b8ebcb1a51ed8724c125042c7780))
+* **release-app:** the major and minor tags move in one push, as the App when asked ([1fc8ce0](https://github.com/this-is-tobi/github-workflows/commit/1fc8ce0e921ce93e99ff067d1c4d609c094b997d))
+
+
+### Bug Fixes
+
+* **release-app:** a re-run fails while the release it skipped is still a draft ([4b8f541](https://github.com/this-is-tobi/github-workflows/commit/4b8f541006431a8dd587366a507f5b81b3e7e545))
+* **release-app:** the major and minor tags are the App's whenever it is supplied ([b1cd2f4](https://github.com/this-is-tobi/github-workflows/commit/b1cd2f4d63e3914bff9aab7bf6751b7cae4ca4ac))
+* **release-go:** goreleaser is one release, moved by a pull request ([cb689c2](https://github.com/this-is-tobi/github-workflows/commit/cb689c20416e49ed6926fc1084ec9219447b7d0a))
+
+
+### Dependencies
+
+* **deps:** update peter-evans/create-pull-request to v8.1.6 ([12d06ac](https://github.com/this-is-tobi/github-workflows/commit/12d06ac8c6d56dfdd064be87cbd4495e74f33045))
+* **deps:** update peter-evans/create-pull-request to v8.1.7 ([fb6b9cb](https://github.com/this-is-tobi/github-workflows/commit/fb6b9cb2bf00a1797c5c7c07e23d0b4ba7601a3d))
+
 ## [0.50.0](https://github.com/this-is-tobi/github-workflows/compare/v0.49.0...v0.50.0) (2026-12-29)
 
 
