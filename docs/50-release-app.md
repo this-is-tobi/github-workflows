@@ -10,6 +10,7 @@ Create releases using [`release-please`](https://github.com/googleapis/release-p
 | ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | -------------------------------- |
 | ENABLE_PRERELEASE        | boolean | Enable prerelease functionality                                                                                                                                                                  | No       | false                            |
 | TAG_MAJOR_AND_MINOR      | boolean | Tag major and minor versions                                                                                                                                                                     | No       | false                            |
+| TAG_MAJOR_AND_MINOR_AS_APP | boolean | Push those tags with the App credentials, or `GH_PAT`, instead of `GITHUB_TOKEN`. For a repository whose tag ruleset lets only that App move them: see [Protecting the tags](#protecting-the-tags) | No | false |
 | AUTOMERGE_PRERELEASE     | boolean | Automatically merge the prerelease PR                                                                                                                                                            | No       | false                            |
 | AUTOMERGE_RELEASE        | boolean | Automatically merge the release PR                                                                                                                                                               | No       | false                            |
 | AUTOMERGE_METHOD         | string  | How the PR is merged when automerge is enabled: `auto` (queue until required checks pass, needs **Allow auto-merge** on the repo) or `admin` (merge now, bypassing branch protection)            | No       | auto                             |
@@ -149,7 +150,7 @@ If both are set, the App takes precedence — useful for verifying the switch be
 - Config and manifest files are configurable via inputs, with sensible defaults for both release and prerelease workflows.
 - On `RELEASE_BRANCH` (default `main`), uses the files specified by `RELEASE_CONFIG_FILE` and `RELEASE_MANIFEST_FILE`.
 - On `PRERELEASE_BRANCH` (default `develop`), uses the files specified by `PRERELEASE_CONFIG_FILE` and `PRERELEASE_MANIFEST_FILE` (only when `ENABLE_PRERELEASE: true`).
-- If `TAG_MAJOR_AND_MINOR: true`, tags `v<major>` and `v<major>.<minor>` after a release is created.
+- If `TAG_MAJOR_AND_MINOR: true`, tags `v<major>` and `v<major>.<minor>` after a release is created. Both move in one push, and neither is ever deleted first: whoever follows `v1` gets the last release or the new one, never nothing.
 - If `AUTOMERGE_*` is enabled and a PAT is provided, attempts to automerge the release PR.
 - **Asserts** that `PRERELEASE_BRANCH` holds everything published on `RELEASE_BRANCH`, before any version is computed — see [Prerelease sync assertion](#prerelease-sync-assertion). The rebase itself belongs to [`sync-prerelease-branch.yml`](./57-sync-prerelease-branch.md).
 - **Asserts** that release-please's starting point on `PRERELEASE_BRANCH` is in the branch — see [Release anchor assertion](#release-anchor-assertion).
@@ -351,6 +352,32 @@ Worth knowing:
 
 > [!NOTE]
 > [`release-helm.yml`](./51-release-helm.md) with `CREATE_GITHUB_RELEASE: true` is compatible too, and needs no draft configuration: chart-releaser goes through the same draft → attach → publish ordering on its own. Turn on its `SKIP_EXISTING` — see its [Immutable releases](./51-release-helm.md#immutable-releases) section.
+
+## Protecting the tags
+
+A tag decides what its users run, and by default every credential with `contents: write` can move one - the `GITHUB_TOKEN` of any job that was granted it included. A [tag ruleset](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) that restricts creations, updates and deletions, with the release App as its only bypass, leaves that to this workflow.
+
+release-please creates the release tag with the App's token, so it passes such a ruleset as it is. The `v<major>` and `v<major>.<minor>` tags are pushed with `GITHUB_TOKEN`, which cannot be a bypass, so they need `TAG_MAJOR_AND_MINOR_AS_APP: true`:
+
+```yaml
+jobs:
+  release:
+    uses: this-is-tobi/github-workflows/.github/workflows/release-app.yml@v0
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    with:
+      TAG_MAJOR_AND_MINOR: true
+      TAG_MAJOR_AND_MINOR_AS_APP: true
+    secrets:
+      APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+```
+
+- **It is an opt-in because those pushes then trigger workflows.** Under `GITHUB_TOKEN` they start nothing; under the App, a workflow on `push: tags: ["v*"]` runs for `v1` and `v1.2` as well as for `v1.2.3`.
+- **Without the App credentials or `GH_PAT` it fails before releasing anything**, rather than after, with a release out and the tags still on the one before.
+- **Turn the ruleset on after the input**, or the first release in between cannot move its tags.
 
 ## Examples
 
