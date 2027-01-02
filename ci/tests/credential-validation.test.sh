@@ -31,7 +31,6 @@ guard_env() {
   export CHART_REPO="my-org/helm-charts"
   export RUN_MODE="called"
   export AUTOMERGE_METHOD="auto"
-  export TAG_AS_APP="false"
   export BASE_BRANCH="main"
   export BUILD_SECRET_GITHUB_TOKEN="none"
   # Values match the workflow defaults, so this table stays a stand-in for a
