@@ -1445,8 +1445,6 @@ jobs:
     permissions:
       contents: write
       packages: write
-    with:
-      CHECKSUMS_ARTIFACT: checksums
     secrets:
       APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
@@ -1462,7 +1460,6 @@ jobs:
       attestations: write
     with:
       TAG: ${{ needs.release.outputs.tag-name }}
-      CHECKSUMS_ARTIFACT: checksums
       PROVENANCE: true
       SBOM: true
 ```
@@ -1473,4 +1470,4 @@ jobs:
 >
 > **What not to reach for** is the [CLI-as-a-release-asset pattern](#cd-pipeline--cli-distributed-as-a-release-asset) above, feeding `build-go` into `RELEASE_ARTIFACT_NAMES`. It is the right shape for a bundled JS CLI and the wrong one here: `--snapshot` stamps a derived version and ignores `GORELEASER_CURRENT_TAG`, so the assets would be published as `myapp_0.0.1-next_linux_amd64.tar.gz`.
 >
-> **`attest` needs both `release` and `binaries`.** It reads `tag-name` from the first and, from the second, the checksums file of what was built: `CHECKSUMS_ARTIFACT`, the same name on both. See [`release-go.yml` → Attesting what was released](./58-release-go.md#attesting-what-was-released).
+> **`attest` needs both `release` and `binaries`.** It reads `tag-name` from the first and, from the second, the checksums file of what was built, which it finds by itself. See [`release-go.yml` → Attesting what was released](./58-release-go.md#attesting-what-was-released).

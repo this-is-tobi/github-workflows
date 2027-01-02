@@ -49,21 +49,6 @@ on:
         type: string
         required: false
         default: ""
-      CHECKSUMS_FILE:
-        description: >-
-          Name of the checksums file the GoReleaser configuration produces (its
-          'checksum' block's name_template). Only used with CHECKSUMS_ARTIFACT
-        type: string
-        required: false
-        default: checksums.txt
-      CHECKSUMS_ARTIFACT:
-        description: >-
-          Artifact name for CHECKSUMS_FILE alone, for attest-go.yml's input of
-          the same name: what it attests is then what this job built, whatever
-          the release holds by the time it runs. Empty uploads nothing
-        type: string
-        required: false
-        default: ""
       ARTIFACT_RETENTION_DAYS:
         description: How long to keep the uploaded artifacts
         type: number
@@ -88,8 +73,8 @@ on:
           GitHub App Client ID (e.g. Iv23li..., NOT the numeric App ID). Supply
           with APP_PRIVATE_KEY to have GoReleaser authenticate as a GitHub App.
           Unlike GITHUB_TOKEN, the release it creates can then fire `release:`
-          triggers - which is what a downstream attestation, image build or
-          announcement job waits on.
+          triggers - which is what a downstream image build or announcement job
+          waits on.
           See docs/05-authentication.md.
         required: false
       APP_PRIVATE_KEY:
@@ -173,7 +158,7 @@ jobs:
 
     # Minted so that the release GoReleaser creates can fire `release:` triggers.
     # A release created with GITHUB_TOKEN cannot, which is silent: the release
-    # appears, and the attestation or image build waiting on it never starts.
+    # appears, and the image build or announcement waiting on it never starts.
     # Scoped to this repository only: passing `owner:` without `repositories:`
     # would widen the token to every repo in the installation.
     - name: Generate GitHub App token
@@ -315,14 +300,48 @@ jobs:
         GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.GH_PAT || github.token }}
         GORELEASER_KEY: ${{ secrets.GORELEASER_KEY }}
 
+    # For attest-go.yml, which signs and attests the checksums file of this build
+    # and not whatever the release holds by the time it runs. GoReleaser wrote
+    # down both halves: the tag it released, which names the artifact, and the
+    # file. Without exactly one there is nothing to hand over.
+    #
+    # Neither step fails this job: the release is out already, and a caller that
+    # attests nothing has no use for the file. One that does is refused by
+    # attest-go, which never goes on without it.
+    - name: Find the checksums file
+      id: checksums
+      continue-on-error: true
+      env:
+        WORKING_DIRECTORY: ${{ inputs.WORKING_DIRECTORY }}
+      run: |
+        set -euo pipefail
+
+        DIST="$WORKING_DIRECTORY/dist"
+        FILES=""
+        if [ -f "$DIST/metadata.json" ] && [ -f "$DIST/artifacts.json" ]; then
+          FILES=$(jq -r '.[] | select(.type == "Checksum") | .path' "$DIST/artifacts.json")
+        fi
+
+        if [ -z "$FILES" ] || [ "$(wc -l <<<"$FILES")" -ne 1 ]; then
+          echo "::notice::attest-go.yml cannot attest this build: it needs one checksums file, in GoReleaser's default directory, and '$DIST' holds none or several."
+          exit 0
+        fi
+
+        TAG=$(jq -r .tag "$DIST/metadata.json")
+        {
+          echo "name=checksums-${TAG//[!A-Za-z0-9._+-]/-}"
+          echo "path=$WORKING_DIRECTORY/$FILES"
+        } >>"$GITHUB_OUTPUT"
+
     # Replaces the one an earlier attempt of this job left: a build that ran
     # again is the one whose files are on the release.
     - name: Upload the checksums file
-      if: ${{ inputs.CHECKSUMS_ARTIFACT != '' }}
+      if: ${{ steps.checksums.outputs.name != '' }}
+      continue-on-error: true
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
       with:
-        name: ${{ inputs.CHECKSUMS_ARTIFACT }}
-        path: ${{ format('{0}/dist/{1}', inputs.WORKING_DIRECTORY, inputs.CHECKSUMS_FILE) }}
+        name: ${{ steps.checksums.outputs.name }}
+        path: ${{ steps.checksums.outputs.path }}
         if-no-files-found: error
         overwrite: true
         retention-days: ${{ inputs.ARTIFACT_RETENTION_DAYS }}
