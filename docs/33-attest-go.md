@@ -9,6 +9,7 @@ Generate and attach security attestations (SLSA provenance and/or SBOM) and/or a
 | TAG                 | string  | Release tag to attest (e.g. the `tag-name` output of [`release-app.yml`](./50-release-app.md), or `github.ref_name` on a tag-push trigger) | Yes      | -                   |
 | WORKING_DIRECTORY   | string  | Directory holding the Go module (`go.mod`/`go.sum`) to catalog for SBOM. Only used when `SBOM` is true             | No       | "."                 |
 | CHECKSUMS_FILE      | string  | Name of the checksum file release-go.yml's GoReleaser configuration produced, as a release asset                   | No       | "checksums.txt"     |
+| CHECKSUMS_ARTIFACT  | string  | Name of an artifact of this same run that holds `CHECKSUMS_FILE` as the build wrote it, such as [`release-go.yml`](./58-release-go.md)'s input of the same name uploads. That copy is then attested, and [the release is held to it](#attesting-what-was-built). Empty reads the file back from the release | No | "" |
 | PROVENANCE          | boolean | Generate GitHub's standard [SLSA](https://slsa.dev/) build provenance attestation, covering every asset listed in `CHECKSUMS_FILE` | No       | false               |
 | SBOM                | boolean | Generate an SBOM from the Go module at `WORKING_DIRECTORY`, attest it, and upload it to the release                | No       | false               |
 | SIGN                | boolean | Keyless-sign `CHECKSUMS_FILE` with [cosign](https://github.com/sigstore/cosign)                                     | No       | false               |
@@ -29,13 +30,13 @@ Unlike [`attest-docker.yml`](./31-attest-docker.md) and [`attest-helm.yml`](./56
 
 | Scope        | Access | Description                                                                          |
 | ------------ | ------ | ------------------------------------------------------------------------------------- |
-| contents     | write  | `gh release download` (read), `gh release upload` (write - the SBOM file and the cosign signature bundle) and publishing the draft with `PUBLISH_DRAFT_RELEASE` (write) |
+| contents     | write  | Reading the release and its checksums file (read), `gh release upload` (write - the SBOM file and the cosign signature bundle) and publishing the draft with `PUBLISH_DRAFT_RELEASE` (write) |
 | id-token     | write  | Required to sign with cosign and to attest via OIDC                                   |
 | attestations | write  | Required to create GitHub attestations                                                |
 
 ## Notes
 
-- **This workflow is designed to be called after `release-go.yml`**, using the tag it released. It reads the release back through the GitHub API (`gh release download`) rather than reusing `release-go.yml`'s local `dist/` - the same reason `attest-docker.yml` takes a `DIGEST` instead of a locally-built image: an attestation is only honest about what it names, and what a downstream user actually downloads is the published release asset, not a same-run copy of it. This also means no `ARTIFACT_NAME` has to be kept in sync between the two workflows - only a `needs:` ordering and the tag.
+- **This workflow is designed to be called after `release-go.yml`**, using the tag it released. Without `CHECKSUMS_ARTIFACT` it reads the checksums file back from the release through the GitHub API, which needs nothing but a `needs:` ordering and the tag. Set it, and what is attested is what was built: see [Attesting what was built](#attesting-what-was-built).
 - At least one of `PROVENANCE`, `SBOM` or `SIGN` must be `true` for the job to perform a useful action.
 - **Every capability is anchored to `CHECKSUMS_FILE`, not to individual assets.** `actions/attest` and `actions/attest-build-provenance` both accept a checksums file directly via `subject-checksums` - a feature documented upstream by name for GoReleaser - so the resulting attestation lists every real release asset as a subject without this workflow re-deriving digests or guessing which files a release contains. `SIGN` signs that same file with cosign: GoReleaser's checksum step already gives every other asset a verifiable link to it (`sha256sum -c checksums.txt`), so signing it once extends that existing verification story into "and this file's signer is provably this CI pipeline."
 - **SBOM scans the Go module's source (`go.mod`/`go.sum`), not the published binaries or archives.** This is a deliberate difference from `attest-docker.yml`'s Trivy scan of a built image, for two reasons:
@@ -43,10 +44,44 @@ Unlike [`attest-docker.yml`](./31-attest-docker.md) and [`attest-helm.yml`](./56
   2. It is not needed. A statically linked (`CGO_ENABLED=0`) Go binary's dependency set is fully and exactly determined by `go.sum` - unlike an OS package layered into a container image, nothing can be in the binary that `go.sum` does not name. Scanning the module source is not an approximation of scanning the binary; for this artifact class the two agree by construction, and the source is what syft's own Go-module cataloger is built to read directly.
 - **A repository with more than one Go module gets a wider inventory than just this release.** `SBOM` scans `WORKING_DIRECTORY` as given. For a monorepo, or a plugin architecture where each plugin is built as an independent module, that directory may contain other `go.mod`/`go.sum` files (and other ecosystems - syft also catalogs GitHub Actions usage under `.github/workflows/`, for instance) that have nothing to do with the binaries this specific release ships. Narrow `WORKING_DIRECTORY` to the module that produced this release, or accept the wider inventory.
 - **SBOM attestation uses `actions/attest` directly, not `cosign`** - unlike `attest-docker.yml`. `actions/attest` refuses a predicate over 16 MiB, which is exactly why `attest-docker.yml` cannot use it for an image SBOM ("the transitive module graph of a few dozen statically linked Go... binaries runs to thousands of packages" - see [`attest-docker.yml`'s notes](./31-attest-docker.md#why-the-sbom-uses-cosign)). A single Go module's own dependency graph is that same graph, once - not duplicated per platform archive - and realistically stays well under the cap. This is a permanent choice for this workflow, not a size-conditional fallback: it buys one consistent verification story (`gh attestation verify`, the same command as `PROVENANCE`, visible in the repository's Attestations tab) instead of `cosign`'s separate command and invisibility there. A dependency graph large enough to exceed 16 MiB is a real limit of this workflow worth knowing about, not something it silently works around - disable `SBOM` if you hit it.
+- **The source is checked out from the tag and from nothing else of that name**, a branch included, and into a directory of its own. A `.syft.yaml` at the root of the repository is read from there; syft's other configuration paths are not.
 - **The SBOM is also uploaded to the release as a plain `sbom.spdx.json` file**, alongside its attestation - the attestation is the durable, verifiable record; the plain file is for reading it directly without extracting it from the attestation bundle first.
 - **Signing uses cosign's blob commands**, not the OCI ones `attest-docker.yml`/`attest-helm.yml` use: `cosign sign-blob --bundle` against the downloaded checksums file, uploaded back to the release as `<CHECKSUMS_FILE>.cosign.bundle`.
 - **Provenance is not gated on the SBOM or SIGN steps succeeding.** It is the attestation that establishes where and from what the release was built, so a problem generating an SBOM or signing the checksums file must never be the reason a release ships without it.
 - The checksums file's absence is diagnosed once, in its own step, with one message naming `CHECKSUMS_FILE` - rather than as whichever of three different, more opaque `cosign`/`actions/attest` failures happened to run first.
+
+## Attesting what was built
+
+An attestation says "this pipeline built that file", so it is only as good as the list of files it is given. Read back from the release, that list is whatever the release holds by then: a credential that can write to the repository's releases can replace an archive and the checksums file together between the upload and this job, and have both attested as built here.
+
+`CHECKSUMS_ARTIFACT` takes the list from the build instead. It names an artifact of the same run, which nothing outside the run can write to, with the checksums file at its root:
+
+- **The artifact's copy is what gets signed and attested**, never the release's.
+- **The release is held to it.** After every upload, and before anything is published, each asset's digest as GitHub states it is compared with what this run built, and with the signature bundle and the SBOM this workflow attached. A file that is missing, replaced or added fails the run and is named in its log; the release stays the draft it was.
+- **Every file on the release has to be accounted for.** One that GoReleaser attaches without listing it in the checksums (`release.extra_files`, its own `signs`) is refused. Add it to `checksum.extra_files` as well, and leave the signature to `SIGN`.
+- **The checksums have to be sha256**, GoReleaser's default, because that is the digest GitHub states for an asset.
+- **It needs the artifact to still be there.** A re-run past its retention (`ARTIFACT_RETENTION_DAYS`, 7 days by default) fails at the download; re-run the build job instead, and this one follows it.
+
+```yaml
+  binaries:
+    uses: this-is-tobi/github-workflows/.github/workflows/release-go.yml@v0
+    with:
+      CHECKSUMS_ARTIFACT: checksums
+    # ...
+
+  attest:
+    uses: this-is-tobi/github-workflows/.github/workflows/attest-go.yml@v0
+    needs:
+    - release
+    - binaries
+    with:
+      TAG: ${{ needs.release.outputs.tag-name }}
+      CHECKSUMS_ARTIFACT: checksums
+      PROVENANCE: true
+    # ...
+```
+
+What it does not cover is a job of the same run: any of them can write an artifact, so none of them may run code the release does not trust. Nor does it cover a release after its publication, which is what immutable releases are for.
 
 ## Immutable releases
 
@@ -65,6 +100,8 @@ Worth knowing:
 - **A release that is already published and immutable is refused up front.** With `SBOM` or `SIGN`, the first step after the input check asks whether the release can still take assets, and stops with an explanation if not - before cosign writes a signature to the public transparency log for a bundle the release would never carry.
 - **Publishing comes last, and only after every step succeeded.** Provenance runs even after an SBOM or signing failure; publishing does not, because a release published without them stays that way for good. A failure leaves the draft, and a re-run attaches what is missing - `--clobber` replaces what the first attempt already uploaded.
 - **The step is idempotent.** A published release is left alone, so it is safe to re-run.
+- **A draft finished late does not become the latest release.** If a newer one shipped in the meantime, that one stays "Latest": GitHub decides by date and version, where its default is to take whichever was published last.
+- **Finish a draft with "Re-run failed jobs", not "Re-run all jobs".** After release-please created a release once, a re-run of every job creates nothing and skips the rest; [`release-app.yml`](./50-release-app.md#release-assertions) fails that run and says how to go on.
 - **`release:` events fire on publication, here.** A draft fires nothing; `release: published` comes from this workflow's last step - and only under the App credentials or `GH_PAT`, since a release published with `GITHUB_TOKEN` triggers no workflow.
 - **The release also gets GitHub's own [release attestation](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/verifying-the-integrity-of-a-release)** on publication, covering the tag, the commit and every asset's digest: `gh release verify <tag>`, `gh release verify-asset <tag> <file>`. It records what the release holds, not how it was built - `PROVENANCE` stays the record of that.
 
@@ -118,6 +155,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+    with:
+      CHECKSUMS_ARTIFACT: checksums
     secrets:
       APP_CLIENT_ID: ${{ secrets.APP_CLIENT_ID }}
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
@@ -133,6 +172,7 @@ jobs:
       attestations: write
     with:
       TAG: ${{ needs.release.outputs.tag-name }}
+      CHECKSUMS_ARTIFACT: checksums
       PROVENANCE: true
       SBOM: true
 ```
@@ -192,6 +232,11 @@ release:
   draft: true
   use_existing_draft: true
   name_template: "{{ .Tag }}"
+  # Run again, the build replaces what an earlier attempt left on the draft...
+  replace_existing_artifacts: true
+  # ...and stops before building anything once the release is immutable.
+  preflight:
+    fail_on_error: true
 ```
 
 ```yaml
@@ -214,6 +259,8 @@ jobs:
     permissions:
       contents: write
       packages: write
+    with:
+      CHECKSUMS_ARTIFACT: checksums
 
   attest:
     uses: this-is-tobi/github-workflows/.github/workflows/attest-go.yml@v0
@@ -226,6 +273,7 @@ jobs:
       attestations: write
     with:
       TAG: ${{ needs.release.outputs.tag-name }}
+      CHECKSUMS_ARTIFACT: checksums
       PROVENANCE: true
       SBOM: true
       SIGN: true

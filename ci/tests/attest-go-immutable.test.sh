@@ -92,23 +92,36 @@ test_check_runs_for_sbom_or_sign_and_before_either_uploads() {
 
 test_publish_publishes_a_draft() {
   release_env
-  export STUB_GH_RELEASE_VIEW_JSON='{"isDraft":true,"isImmutable":true}'
+  export STUB_GH_RELEASE_VIEW_JSON='{"isDraft":true,"isImmutable":true,"databaseId":42}'
 
   run_block "$PUBLISH"
 
   assert_status 0
-  assert_called "release edit v1.2.3 --draft=false"
+  assert_called "api repos/my-org/my-repo/releases/42 --method PATCH"
+  assert_called "draft=false"
+}
+
+# GitHub's default for a release being published is to make it the latest, so
+# a draft finished after a newer release shipped would take its place.
+test_publish_leaves_which_release_is_the_latest_to_their_versions() {
+  release_env
+  export STUB_GH_RELEASE_VIEW_JSON='{"isDraft":true,"isImmutable":true,"databaseId":42}'
+
+  run_block "$PUBLISH"
+
+  assert_status 0
+  assert_called "make_latest=legacy"
 }
 
 test_publish_leaves_a_published_release_alone() {
   release_env
-  export STUB_GH_RELEASE_VIEW_JSON='{"isDraft":false,"isImmutable":true}'
+  export STUB_GH_RELEASE_VIEW_JSON='{"isDraft":false,"isImmutable":true,"databaseId":42}'
 
   run_block "$PUBLISH"
 
   assert_status 0
   assert_output_contains "already published"
-  assert_not_called "release edit"
+  assert_not_called "PATCH"
 }
 
 # A failed lookup must not read as "already published" and leave a green run
@@ -120,7 +133,7 @@ test_publish_fails_when_the_release_cannot_be_read() {
   run_block "$PUBLISH"
 
   assert_status 1
-  assert_not_called "release edit"
+  assert_not_called "PATCH"
 }
 
 test_publish_is_the_last_step_and_needs_every_step_before_it() {

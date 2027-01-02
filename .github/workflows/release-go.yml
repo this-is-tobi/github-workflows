@@ -49,8 +49,23 @@ on:
         type: string
         required: false
         default: ""
+      CHECKSUMS_FILE:
+        description: >-
+          Name of the checksums file the GoReleaser configuration produces (its
+          'checksum' block's name_template). Only used with CHECKSUMS_ARTIFACT
+        type: string
+        required: false
+        default: checksums.txt
+      CHECKSUMS_ARTIFACT:
+        description: >-
+          Artifact name for CHECKSUMS_FILE alone, for attest-go.yml's input of
+          the same name: what it attests is then what this job built, whatever
+          the release holds by the time it runs. Empty uploads nothing
+        type: string
+        required: false
+        default: ""
       ARTIFACT_RETENTION_DAYS:
-        description: How long to keep the uploaded artifact
+        description: How long to keep the uploaded artifacts
         type: number
         required: false
         default: 7
@@ -299,6 +314,18 @@ jobs:
         # GITHUB_TOKEN it never does.
         GITHUB_TOKEN: ${{ steps.app-token.outputs.token || secrets.GH_PAT || github.token }}
         GORELEASER_KEY: ${{ secrets.GORELEASER_KEY }}
+
+    # Replaces the one an earlier attempt of this job left: a build that ran
+    # again is the one whose files are on the release.
+    - name: Upload the checksums file
+      if: ${{ inputs.CHECKSUMS_ARTIFACT != '' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      with:
+        name: ${{ inputs.CHECKSUMS_ARTIFACT }}
+        path: ${{ format('{0}/dist/{1}', inputs.WORKING_DIRECTORY, inputs.CHECKSUMS_FILE) }}
+        if-no-files-found: error
+        overwrite: true
+        retention-days: ${{ inputs.ARTIFACT_RETENTION_DAYS }}
 
     - name: Upload the distribution
       if: ${{ inputs.ARTIFACT_NAME != '' }}

@@ -245,6 +245,9 @@ case "$args" in
       printf '%s' "${STUB_GH_COMPARE_JSON:-{\"status\":\"identical\",\"ahead_by\":0,\"behind_by\":0\}}" | apply_filter
     fi
     ;;
+  # A release's own record, written to publish it.
+  "api repos/"*"/releases/"*"--method PATCH"*)
+    ;;
   # Every release of a repository, drafts included.
   "api repos/"*"/releases?"*)
     printf '%s' "${STUB_GH_RELEASES_JSON:-[]}" | apply_filter
