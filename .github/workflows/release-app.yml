@@ -13,6 +13,15 @@ on:
         type: boolean
         required: false
         default: false
+      TAG_MAJOR_AND_MINOR_AS_APP:
+        description: >-
+          Push the tags of TAG_MAJOR_AND_MINOR with the App credentials, or
+          GH_PAT, instead of GITHUB_TOKEN. For a repository whose tag ruleset
+          lets only that App, or that user, move them. Unlike the default, those
+          pushes fire the repository's own `push: tags:` triggers
+        type: boolean
+        required: false
+        default: false
       RELEASE_ASSET_PATHS:
         description: Comma-separated list of local file paths to upload as release assets (e.g., 'dist/app-linux-amd64,dist/app-darwin-amd64')
         type: string
@@ -217,11 +226,20 @@ jobs:
     - name: Validate inputs
       env:
         AUTOMERGE_METHOD: ${{ inputs.AUTOMERGE_METHOD }}
+        TAG_AS_APP: ${{ inputs.TAG_MAJOR_AND_MINOR_AS_APP }}
+        HAS_PAT: ${{ secrets.GH_PAT != '' }}
       run: |
         set -euo pipefail
 
         if [ "$HAS_PARTIAL_APP_AUTH" = "true" ]; then
           echo "::error::APP_CLIENT_ID and APP_PRIVATE_KEY must be supplied together, but only one was. Continuing would silently fall back to GH_PAT or GITHUB_TOKEN instead of authenticating as the App."
+          exit 1
+        fi
+
+        # Asked here because the push comes after the release: refused there, the
+        # release exists and the tags its users follow still name the last one.
+        if [ "$TAG_AS_APP" = "true" ] && [ "$HAS_APP_AUTH" != "true" ] && [ "$HAS_PAT" != "true" ]; then
+          echo "::error::TAG_MAJOR_AND_MINOR_AS_APP needs the credential it pushes with: supply APP_CLIENT_ID and APP_PRIVATE_KEY, or GH_PAT."
           exit 1
         fi
 
@@ -258,7 +276,8 @@ jobs:
     # the GitHub Release through the API with its own token, so under App or PAT
     # auth those DO fire `push: tags:` and `release:` triggers - which is often
     # the point, but check the caller's triggers before switching. The
-    # major/minor tags pushed by git below stay inert either way.
+    # major/minor tags pushed by git below stay inert, unless
+    # TAG_MAJOR_AND_MINOR_AS_APP asks for them to be pushed like the rest.
     #
     # With PUBLISH_DRAFT_RELEASE the release is created as a draft, which fires
     # no `release:` event; `release: published`/`released` then fires from the
@@ -267,8 +286,8 @@ jobs:
     - name: Checks-out repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
-        # Kept: the git steps below push the major and minor tags with the
-        # credential this checkout leaves in .git/config.
+        # Kept: the git steps below push with the credential this checkout
+        # leaves in .git/config, each unless it was given another.
         persist-credentials: true
 
     # The invariant every version computed on the prerelease branch depends on:
@@ -714,11 +733,15 @@ jobs:
         echo "Publishing draft release '$TAG_NAME'"
         gh release edit "$TAG_NAME" --draft=false
 
+    # One forced push for both tags: a tag that exists is moved, never deleted
+    # first, so there is no moment when a caller's `@v1` resolves to nothing, and
+    # a push that is refused leaves both where they were.
     - name: Tag major and minor versions
       if: ${{ steps.release.outputs.release_created && inputs.TAG_MAJOR_AND_MINOR }}
       env:
         MAJOR: ${{ steps.release.outputs.major }}
         MINOR: ${{ steps.release.outputs.minor }}
+        PUSH_TOKEN: ${{ inputs.TAG_MAJOR_AND_MINOR_AS_APP && (steps.app-token.outputs.token || secrets.GH_PAT) || '' }}
       run: |
         set -euo pipefail
 
@@ -734,15 +757,23 @@ jobs:
         git config user.email github-actions[bot]@users.noreply.github.com
         git fetch --all --prune
 
-        git tag -d "v$MAJOR" || true
-        git push origin ":v$MAJOR" || true
-        git tag -a "v$MAJOR" -m "Release v$MAJOR"
-        git push origin "v$MAJOR"
+        # Given to git through its environment, so the credential is on no command
+        # line and the checkout's own is untouched for the steps after this one.
+        # The empty value first is what drops the checkout's header from this
+        # push: git sends every one it is configured with, and GitHub refuses two.
+        if [ -n "$PUSH_TOKEN" ]; then
+          basic_auth=$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$basic_auth"
+          export GIT_CONFIG_COUNT=2
+          export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader"
+          export GIT_CONFIG_VALUE_0=""
+          export GIT_CONFIG_KEY_1="$GIT_CONFIG_KEY_0"
+          export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $basic_auth"
+        fi
 
-        git tag -d "v$MAJOR.$MINOR" || true
-        git push origin ":v$MAJOR.$MINOR" || true
-        git tag -a "v$MAJOR.$MINOR" -m "Release v$MAJOR.$MINOR"
-        git push origin "v$MAJOR.$MINOR"
+        git tag -f -a "v$MAJOR" -m "Release v$MAJOR"
+        git tag -f -a "v$MAJOR.$MINOR" -m "Release v$MAJOR.$MINOR"
+        git push --atomic --force origin "refs/tags/v$MAJOR" "refs/tags/v$MAJOR.$MINOR"
 
     - name: Synchronize release-please-rc manifest
       if: ${{ inputs.ENABLE_PRERELEASE && github.ref_name == inputs.RELEASE_BRANCH && !steps.release.outputs.release_created }}
