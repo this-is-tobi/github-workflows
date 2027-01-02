@@ -13,7 +13,7 @@ This is the publishing half of the Go pipeline. The compiling half is [`build-go
 | GO_VERSION              | string  | Go version to use. Empty reads it from `go.mod`                             | No       | ""                 |
 | WORKING_DIRECTORY       | string  | Directory holding the module and its GoReleaser configuration               | No       | "."                |
 | CONFIG                  | string  | Path to the GoReleaser configuration. Empty lets GoReleaser find its own    | No       | ""                 |
-| GORELEASER_VERSION      | string  | GoReleaser version to install                                               | No       | "~> v2"            |
+| GORELEASER_VERSION      | string  | GoReleaser version to install. One release, moved by a pull request here; `"~> v2"` takes the newest at the moment the job runs | No | 2.20.7 |
 | DISTRIBUTION            | string  | GoReleaser distribution (`goreleaser`, `goreleaser-pro`)                    | No       | "goreleaser"       |
 | ARGS                    | string  | Extra arguments appended to the GoReleaser invocation                       | No       | ""                 |
 | REGISTRY                | string  | Container registry to log into first. Empty skips the login                 | No       | ""                 |
@@ -143,6 +143,7 @@ Worth knowing:
 
 ## Notes
 
+- **The GoReleaser version is one release, not a range.** It builds what ships, so a new one arrives as a pull request here and a release of these workflows, rather than in whichever release of a caller happens to run first. A caller that wants another names it in `GORELEASER_VERSION`.
 - **The configuration is checked before anything is built.** A configuration invalid in a way GoReleaser only notices at the publish step leaves a half-finished release behind, which is the one outcome a release workflow must not have.
 - **`FETCH_DEPTH` defaults to 0 and the tags are fetched explicitly.** GoReleaser derives the version and the changelog from tags; a shallow clone produces a release that believes it is the first one. The extra `git fetch --force --tags` is GoReleaser's own documented setup: checkout writes the triggering tag as a lightweight local tag, so an annotated tag's message and date are not what is in the working copy until it is re-fetched.
 - **`setup-go`'s module and build caches are not restored.** This job publishes, and a cache entry restored into it was written by an earlier run - possibly another workflow's - so it would go straight into what ships. A release is rare enough that building from scratch costs little. That covers the GitHub Actions cache only: on a persistent self-hosted runner, the Go caches already on the runner's disk are the runner's own and stay in play. (`build-go.yml`, which publishes nothing, keeps its `CACHE` input.)

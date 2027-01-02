@@ -19,10 +19,14 @@ on:
         required: false
         default: ""
       GORELEASER_VERSION:
-        description: GoReleaser version to install
+        description: >-
+          GoReleaser version to install. The default is one release, moved by a
+          pull request here; a range such as '~> v2' takes the newest there is
+          at the moment the job runs
         type: string
         required: false
-        default: "~> v2"
+        # renovate: datasource=github-releases depName=goreleaser/goreleaser
+        default: 2.20.7
       DISTRIBUTION:
         description: GoReleaser distribution to run (goreleaser, goreleaser-pro)
         type: string
