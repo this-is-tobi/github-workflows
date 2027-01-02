@@ -658,6 +658,21 @@ jobs:
         # ever put on a release pull request after its release exists, so it is
         # proof of that and cannot be the label that went missing in the failure
         # this guards - that one is left `pending` or unlabelled.
+        #
+        # A release that is still a draft is the exception. The jobs that were to
+        # finish it are gated on a release created by this run, so after a
+        # re-run of every job they skip, and the run would be green over a
+        # release nobody can see. Not on a manual dispatch, which is how a caller
+        # starts the jobs that finish one.
+        if [ "$tagged" = "true" ] && [ "${GITHUB_EVENT_NAME:-}" != "workflow_dispatch" ]; then
+          drafts=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq '.[] | select(.draft and .target_commitish == env.GITHUB_SHA) | .tag_name' | paste -sd ' ' -)
+          if [ -n "$drafts" ]; then
+            echo "::error::$merged was released by an earlier run and is still a draft: $drafts. This attempt created nothing, so every job gated on release-created skips and none of them finishes it. Where a person publishes the drafts, publish it. Otherwise start over: delete the draft, put the label 'autorelease: pending' back on $merged in place of 'autorelease: tagged', and re-run all jobs. Next time use 'Re-run failed jobs', which keeps what release-please reported."
+            exit 1
+          fi
+        fi
+
         if [ "$tagged" = "true" ]; then
           echo "$merged was already released by an earlier run (autorelease: tagged), nothing to create"
           exit 0

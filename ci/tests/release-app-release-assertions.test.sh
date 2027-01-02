@@ -159,6 +159,7 @@ test_before_scopes_the_hazard_to_the_branch_being_built() {
 # --- 'Assert a merged release pull request was released' ---------------------
 
 after_env() {
+  export GITHUB_REPOSITORY="my-org/my-repo"
   export GITHUB_REF_NAME="main"
   export GITHUB_SHA="$RELEASE_SHA"
   export RELEASES_CREATED=""
@@ -241,6 +242,74 @@ test_after_passes_when_an_earlier_run_already_tagged_the_release() {
 
   assert_status 0
   assert_output_contains "already released by an earlier run"
+}
+
+draft_release() { # tag, commit
+  STUB_GH_RELEASES_JSON=$(jq -cn --arg tag "$1" --arg sha "$2" \
+    '[{tag_name: $tag, draft: true, target_commitish: $sha},
+      {tag_name: "v0.20.0", draft: false, target_commitish: $sha}]')
+  export STUB_GH_RELEASES_JSON
+}
+
+# "Re-run all jobs" on a run whose later jobs failed: release-please creates
+# nothing the second time, so what would have finished the draft skips.
+test_after_fails_when_the_earlier_release_is_still_a_draft() {
+  after_env
+  merged_pr 122 "$RELEASE_SHA" "release-please--branches--main" "autorelease: tagged"
+  draft_release v0.21.0 "$RELEASE_SHA"
+
+  run_block "$AFTER"
+
+  assert_status 1
+  assert_output_contains "still a draft: v0.21.0."
+  assert_output_contains "autorelease: pending"
+  assert_called "--paginate"
+}
+
+test_after_names_every_draft_of_the_commit() {
+  after_env
+  merged_pr 122 "$RELEASE_SHA" "release-please--branches--main" "autorelease: tagged"
+  STUB_GH_RELEASES_JSON=$(jq -cn --arg sha "$RELEASE_SHA" \
+    '[{tag_name: "a/v1.0.0", draft: true, target_commitish: $sha},
+      {tag_name: "b/v1.0.0", draft: true, target_commitish: $sha}]')
+  export STUB_GH_RELEASES_JSON
+
+  run_block "$AFTER"
+
+  assert_status 1
+  assert_output_contains "still a draft: a/v1.0.0 b/v1.0.0."
+}
+
+test_after_ignores_a_draft_of_another_commit() {
+  after_env
+  merged_pr 122 "$RELEASE_SHA" "release-please--branches--main" "autorelease: tagged"
+  draft_release v0.19.0 "$OTHER_SHA"
+
+  run_block "$AFTER"
+
+  assert_status 0
+}
+
+# The dispatch is what finishes the draft; stopping it here would leave no way.
+test_after_lets_a_dispatch_through_to_finish_a_draft() {
+  after_env
+  export GITHUB_EVENT_NAME="workflow_dispatch"
+  merged_pr 122 "$RELEASE_SHA" "release-please--branches--main" "autorelease: tagged"
+  draft_release v0.21.0 "$RELEASE_SHA"
+
+  run_block "$AFTER"
+
+  assert_status 0
+}
+
+test_after_fails_when_the_releases_cannot_be_read() {
+  after_env
+  merged_pr 122 "$RELEASE_SHA" "release-please--branches--main" "autorelease: tagged"
+  export STUB_GH_FAIL_ON="/releases?"
+
+  run_block "$AFTER"
+
+  assert_status 1
 }
 
 # The failure the guard exists for leaves the pull request pending, never tagged.
